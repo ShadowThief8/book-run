@@ -1,0 +1,33 @@
+{
+ "source": "src/app.html",
+ "vendor": "src/vendor",
+ "vendor_files": [
+  "chess.js",
+  "chessground.min.js",
+  "CHESS-JS-LICENSE.txt",
+  "CHESSGROUND-LICENSE.txt"
+ ],
+ "repertoire": "inputs/repertoire-stub.json",
+ "repertoire_sha256": "4838c822c0a3cb53089d45181ea58a38d911f8c26e2cc5b8e4905182c7c7c24a",
+ "library_source": "inputs/lichess-openings",
+ "evals": "inputs/evals",
+ "dependencies": {
+  "chess.js": {
+   "version": "1.4.0",
+   "license": "BSD-2-Clause",
+   "file": "vendor/chess.js"
+  },
+  "chessground": {
+   "version": "9.2.1",
+   "license": "GPL-3.0",
+   "file": "vendor/chessground.min.js"
+  },
+  "fonts": {
+   "source": "Google Fonts (optional; system fonts are used if they do not load)"
+  }
+ },
+ "expect": {
+  "library_openings_min": 240,
+  "evals_min": 11000
+ }
+}

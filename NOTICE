@@ -1,0 +1,20 @@
+Book Run
+Copyright (C) 2026 the Book Run authors
+
+Book Run is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as
+published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. It is
+distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+or FITNESS FOR A PARTICULAR PURPOSE. See the file LICENSE (the GNU GPL version 3) for details.
+
+Why GPL: Book Run's board is chessground (https://github.com/lichess-org/chessground), which is GPL-3.0-or-later. A program that
+includes it and is offered to the public must be offered under the same license, with its source.
+
+What is covered
+  - The Book Run code (src/app.html, src/openings.js, build.py, tools/, site/): GPL-3.0-or-later.
+  - Data shipped with the app: the opening library is built from the Lichess openings dataset (CC0); the engine evaluation file is
+    derived from Stockfish analysis (facts only). See docs/THIRD-PARTY-NOTICES.md.
+  - Third-party components keep their own licenses, listed in docs/THIRD-PARTY-NOTICES.md and in src/vendor/ and src/fonts/:
+    chess.js (BSD-2-Clause), chessground (GPL-3.0-or-later), cburnett piece set (GFDL / BSD / GPL, used under BSD),
+    Big Shoulders Display, Martian Mono and Schibsted Grotesk (SIL Open Font License 1.1).
+
+Corresponding source for a deployed copy: the footer of the app shows the build label (a git commit) and links to the repository.

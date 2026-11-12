@@ -1,0 +1,7 @@
+Lichess chess-openings dataset (https://github.com/lichess-org/chess-openings)
+
+The opening names and move sequences in this folder are released by their authors into the public domain under
+CC0 1.0 Universal: https://creativecommons.org/publicdomain/zero/1.0/
+
+(The upstream repository states in its README that the data is released under CC0. This notice replaces the copy of the
+licence file that was not retrieved correctly.)
