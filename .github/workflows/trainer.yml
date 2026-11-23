@@ -1,0 +1,36 @@
+name: Trainer checks
+
+on: pull_request
+
+permissions:
+  contents: read
+
+concurrency:
+  group: trainer-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Builds and browser regressions
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+      - name: Install browser test tools
+        run: |
+          npm install --no-save --package-lock=false --ignore-scripts playwright@1.57.0
+          npx --no-install playwright install --with-deps chromium
+      - name: Build and test the standalone trainer
+        run: |
+          python3 build.py
+          node --test test/training.test.js
+      - name: Build and test the draft site
+        run: |
+          python3 tools/launch/build-site.py
+          BOOKRUN_DIST_DIR=site-dist/app node --test test/training.test.js
+          node tools/launch/csp-check.js
