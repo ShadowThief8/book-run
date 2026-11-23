@@ -63,7 +63,7 @@ def pw_cfg():
         'checkoutYear': e('PRO_CHECKOUT_YEAR', ''),
         'portal': e('PRO_PORTAL', ''),
         'monthPrice': e('PRO_PRICE_MONTH', '7'), 'yearPrice': e('PRO_PRICE_YEAR', '49'),
-        'source': e('SOURCE_URL', 'https://github.com/OWNER/book-run'),
+        'source': e('SOURCE_URL', 'https://github.com/ShadowThief8/book-run'),
         'legal': e('LEGAL_BASE', '../'),
         'build': e('BUILD_LABEL', 'beta'),
         'shipRep': e('SHIP_REPERTOIRE', '0') == '1',      # the owner's personal repertoire file is not part of a public build unless asked for

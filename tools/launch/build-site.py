@@ -23,7 +23,7 @@ out = pathlib.Path(e('SITE_OUT', root / 'site-dist')).resolve()
 label = e('BUILD_LABEL') or subprocess.run(['git', 'rev-parse', '--short', 'HEAD'], cwd=root, capture_output=True, text=True).stdout.strip() or 'beta'
 prov = e('ANALYTICS', 'none')
 price_m, price_y = e('PRO_PRICE_MONTH', '7'), e('PRO_PRICE_YEAR', '49')
-src_url = e('SOURCE_URL', 'https://github.com/OWNER/book-run')
+src_url = e('SOURCE_URL', 'https://github.com/ShadowThief8/book-run')
 
 vals = {
     'OWNER': e('OWNER', '{{OWNER}}'), 'SUPPORT_EMAIL': e('SUPPORT_EMAIL', '{{SUPPORT_EMAIL}}'), 'SOURCE_URL': src_url,

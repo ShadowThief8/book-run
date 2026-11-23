@@ -11,7 +11,7 @@ const match = (pat, p) => pat === p || (pat.endsWith('*') && p.startsWith(pat.sl
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2', '.png': 'image/png', '.txt': 'text/plain' };
 let fails = 0; const check = (ok, m) => { console.log((ok ? 'ok   ' : 'FAIL ') + m); if (!ok) fails++; };
 (async () => {
-  const browser = await chromium.launch(); const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } }); await ctx.addInitScript(() => { try { if (!localStorage.getItem('bookrun.v1.profile')) localStorage.setItem('bookrun.v1.profile', JSON.stringify({ xp: 0, days: {}, settings: { sound: true }, ob: { done: true, skipped: true, at: 1 }, updatedAt: 1 })); } catch {} });   // skip the first-visit guide
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH }); const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } }); await ctx.addInitScript(() => { try { if (!localStorage.getItem('bookrun.v1.profile')) localStorage.setItem('bookrun.v1.profile', JSON.stringify({ xp: 0, days: {}, settings: { sound: true }, ob: { done: true, skipped: true, at: 1 }, updatedAt: 1 })); } catch {} });   // skip the first-visit guide
   const page = await ctx.newPage();
   const bad = [], reqs = [];
   page.on('console', (m) => { if (/Content Security Policy|Refused to/i.test(m.text())) bad.push(m.text().slice(0, 200)); });

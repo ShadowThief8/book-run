@@ -2,7 +2,11 @@
 //   node tools/launch/shots.js   -> site/img/today.png, site/img/drill.png
 const { spawnSync } = require('child_process');
 const path = require('path'), fs = require('fs');
-const OUT = '/tmp/br-shots-build';
+const temp = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'bookrun-shots-'));
+const OUT = path.join(temp, 'dist');
+const images = path.resolve(process.argv[2] || path.join(__dirname, '../../site/img'));
+fs.mkdirSync(images, { recursive: true });
+process.on('exit', () => fs.rmSync(temp, { recursive: true, force: true }));
 const b = spawnSync('python3', [path.join(__dirname, '../../build.py')], { env: { ...process.env, PAYWALL: '1', UI_DEFAULT: 'v2', BUILD_OUT: OUT }, encoding: 'utf8' });
 if (b.status) { console.log(b.stdout, b.stderr); process.exit(1); }
 process.env.BOOKRUN_DIST_DIR = OUT;
@@ -29,13 +33,13 @@ const timeMachine = `(() => { const D = Date; const off = () => Number(localStor
   };
   await learnSome(cid, 2);
   await go(2);
-  await page.screenshot({ path: path.join(__dirname, '../../site/img/today.png') });
+  await page.screenshot({ path: path.join(images, 'today.png') });
   console.log('today.png');
   // a drill in progress: start a review and stop part way through the first line
   await page.evaluate(() => { location.hash = 'reviews'; }); await page.waitForFunction(() => window.BookRun.S && window.BookRun.S.expect, null, { timeout: 8000 }).catch(() => {});
   await autoplay(page, (s) => s && s.ply >= 5, { maxSteps: 40 });
   await page.waitForTimeout(4500);   // let the variation name fade from the board
-  await page.screenshot({ path: path.join(__dirname, '../../site/img/drill.png') });
+  await page.screenshot({ path: path.join(images, 'drill.png') });
   console.log('drill.png');
   await browser.close();
 })().catch((e) => { console.error(e); process.exit(2); });

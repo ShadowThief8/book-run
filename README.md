@@ -27,7 +27,7 @@ Without `PAYWALL=1` the build has no opening limit and no payment code at all.
 | `FREE_OPENINGS` | 3 | free-tier opening limit |
 | `PRO_ORG`, `PRO_CHECKOUT_MONTH`, `PRO_CHECKOUT_YEAR`, `PRO_PORTAL` | empty | your Polar organization id and checkout/portal links; the buy buttons stay disabled until set |
 | `PRO_API` | Polar customer-portal API | where license keys are validated |
-| `SOURCE_URL` | empty | link to this repository, shown in the app footer |
+| `SOURCE_URL` | this GitHub repository | source link in the paid-build footer and landing page |
 | `ANALYTICS` | `none` | `umami` or `plausible` (with `ANALYTICS_SRC`, `ANALYTICS_ID`); cookie-free and off unless set |
 | `BUILD_OUT` | `dist` | output folder |
 
@@ -37,6 +37,22 @@ Without `PAYWALL=1` the build has no opening limit and no payment code at all.
 
 `site/` holds drafts with `{{PLACEHOLDERS}}` (owner, support email, governing law and so on). `LAUNCH=1` makes the build indexable
 and refuses to run while any placeholder is unfilled. The legal pages are drafts and need review before real use.
+
+## Run the browser tests
+
+The build uses Python and Node alone. The browser checks also use Playwright and Chromium.
+From the repository root, run
+
+    npm install --no-save --package-lock=false playwright@1.57.0
+    npx playwright install chromium
+    python3 build.py
+    node --test test/training.test.js
+    python3 tools/launch/build-site.py
+    node tools/launch/csp-check.js
+
+The training tests use fresh browser profiles and local build files. They exercise speedruns, touch input,
+continuous Trouble Spots, review pacing, pause and resume, and backup restoration. Set `BOOKRUN_DIST_DIR=site-dist/app`
+to run them against the paid build. Set `CHROME_PATH` to a local Chrome executable to use an installed browser.
 
 ## What is in here
 

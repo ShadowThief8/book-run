@@ -1055,7 +1055,7 @@ body[data-ui="v2"][data-view="session"] .top-stats .due-chip, body[data-ui="v2"]
   body[data-ui="v2"] .bbar a { display: grid; justify-items: center; gap: 3px; padding: 6px 4px; min-height: 52px; border-radius: 10px; font-size: 11px; font-weight: 600; color: var(--mute); }
   body[data-ui="v2"] main { padding-bottom: 96px; }
   body[data-ui="v2"] .foot { padding-bottom: 88px; }
-  body[data-ui="v2"][data-view="session"] .bbar { display: none; }
+  body[data-ui="v2"][data-view="session"] .bbar, body[data-ui="v2"][data-kind] .bbar { display: none; }
   body[data-ui="v2"][data-view="session"] main { padding-bottom: 24px; }
 }
 
@@ -1268,17 +1268,28 @@ body[data-ui="v2"] .vc-more { margin: 0; padding: 8px 14px 12px; color: var(--mu
 
 /* moves already on the board when a line starts mid-way (a trouble spot, a resumed line): set apart by italics, not by fading, so they stay readable */
 body[data-ui="v2"] .mv.pre { opacity: 1; font-style: italic; }
-/* ---------- the new design (v2): trouble spot practice ---------- */
-body[data-ui="v2"] .tr-practice { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin: 4px 0 12px; }
-body[data-ui="v2"] .tr-practice .meta { flex: 1 0 100%; margin: 0; }
-body[data-ui="v2"] .tr-n { display: inline-flex; gap: 6px; align-items: center; color: var(--chalk-2); font-size: 14px; }
-body[data-ui="v2"] .tr-n .btn { min-width: 44px; min-height: 40px; }
-body[data-ui="v2"] .tr-rep { margin: 0; font-size: 14px; color: var(--chalk-2); }
-body[data-ui="v2"] .tr-info { margin: 0 0 8px; color: var(--chalk-2); font-size: 14px; }
-body[data-ui="v2"] .tr-why-link { margin: 8px 0 0; font-size: 14px; }
-body[data-ui="v2"] .tr-why-link a { color: var(--gold); font-weight: 700; }
+/* ---------- trouble spot practice ---------- */
+.tr-practice { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin: 4px 0 12px; }
+.tr-practice .meta { flex: 1 0 100%; margin: 0; }
+.tr-n { display: inline-flex; gap: 6px; align-items: center; color: var(--chalk-2); font-size: 14px; }
+.tr-n .btn { min-width: 44px; min-height: 44px; }
+.tr-rep { margin: 0; font-size: 14px; color: var(--chalk-2); }
+.tr-info { margin: 0 0 8px; color: var(--chalk-2); font-size: 14px; }
 
 /* ---------- the new design (v2): session ---------- */
+.review-controls, .run-playback { display: grid; gap: 8px; margin-bottom: 8px; padding: 10px 12px; border-radius: 10px; background: var(--panel); }
+.review-controls label { display: flex; align-items: center; gap: 8px; }
+.review-controls button { justify-self: start; }
+.run-playback p { margin: 4px 0 0; }
+.run-playback .tools { flex-wrap: wrap; }
+@media (orientation: landscape) and (max-height: 540px) and (max-width: 960px) {
+  body[data-kind] .board-frame { width: min(100%, calc(100svh - 120px)); }
+}
+@media (max-width: 560px), (pointer: coarse) {
+  .sess-head { flex-wrap: wrap; }
+  .sess button, .review-controls label, .review-controls button, .run-playback button, .tr-practice button, .tr-rep { min-height: 44px; }
+  .sess kbd, .review-controls kbd { display: none; }
+}
 .pause-ov { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; text-align: center; background: var(--hero); color: var(--hero-ink); border-radius: 6px; }
 .pause-ov[hidden] { display: none; }
 .pause-ov p { margin: 0 0 18px; font-family: var(--font-display); font-weight: 800; font-size: 40px; letter-spacing: 0.04em; text-transform: uppercase; }
@@ -1997,7 +2008,11 @@ function mergeDoc(k, a, b) {
     const secs = { ...(a.secs || {}) };
     for (const [d, n] of Object.entries(b.secs || {})) secs[d] = Math.max(secs[d] || 0, n);
     const newer = (a.updatedAt || 0) >= (b.updatedAt || 0) ? a : b;
-    const out = { ...newer, xp: Math.max(a.xp || 0, b.xp || 0), days, secs, updatedAt: upd };
+    // A fresh browser can already have a newer timestamp from onboarding. Keep
+    // fields present only in the backup, while preserving newer explicit choices.
+    const older = newer === a ? b : a;
+    const out = { ...older, ...newer, settings: { ...older.settings, ...newer.settings },
+      xp: Math.max(a.xp || 0, b.xp || 0), days, secs, updatedAt: upd };
     if (a.rankBest != null || b.rankBest != null) out.rankBest = Math.max(a.rankBest || 0, b.rankBest || 0);
     if (a.memo || b.memo) out.memo = { ...(a.memo || {}), ...(b.memo || {}) };
     if (a.ach || b.ach) { const ach = { ...(a.ach || {}) }; for (const [id, ts] of Object.entries(b.ach || {})) ach[id] = Math.min(ach[id] || ts, ts); out.ach = ach; }
@@ -4185,7 +4200,7 @@ function troubleHTML(max = 4) {
   for (const t of all) { const k = t.c.id + ":" + t.ln.id; if (seen.has(k)) continue; seen.add(k); rows.push({ ...t, count: all.filter((x) => x.ln === t.ln).length }); if (rows.length >= max) break; }
   return `<section class="trouble" aria-label="Trouble spots">
     <div class="lib-head"><h2>Trouble spots <span>${all.length}</span></h2><p class="meta">You keep getting these moves wrong. Take a minute to see why each move is played, then try it again.</p></div>
-    ${uiMode() === "v2" ? troublePracticeHTML(all.length) : ""}
+    ${troublePracticeHTML(all.length)}
     <ul class="tr-list">${rows.map((t) => {
       const wrong = t.wrong ? sanOf(t.node.parent.fen, t.wrong) : "";
       const hist = uiMode() === "v2" ? ((profile().trp || {})[troubleKey(t.c, t.ln, t.ply)]) : null;
@@ -4197,7 +4212,7 @@ function troubleHTML(max = 4) {
     }).join("")}</ul>
   </section>`;
 }
-// The practice controls above the trouble list (new design): one tap starts a continuous session.
+// One tap starts a continuous session across all eligible openings.
 function troublePracticeHTML(n) {
   const counts = [3, 5, 10].filter((k) => k < n);
   return `<div class="tr-practice" data-testid="tr-practice">
@@ -4790,10 +4805,13 @@ const shuffle = (a) => { const b = a.slice(); for (let i = b.length - 1; i > 0; 
 // Run something after a delay, but only if the same session is still going.
 function later(fn, ms) {
   const sess = S;
-  if (!sess) return 0;
-  const id = setTimeout(() => { sess.timers.delete(id); if (S === sess) fn(); }, ms);
-  sess.timers.add(id);
-  return id;
+  if (!sess) return;
+  const timer = { remaining: ms, start() {
+    this.due = performance.now() + this.remaining;
+    this.id = setTimeout(() => { sess.timers.delete(this); if (S === sess) fn(); }, this.remaining);
+  } };
+  sess.timers.add(timer);
+  if (!sess.paused) timer.start();
 }
 
 /* Which lines a session plays, and how. Each item is { line, mode }:
@@ -4907,7 +4925,7 @@ const Checkpoint = {
   hasSaved() { const c = this.read(); return !!c && hasProgress(c); },
 };
 // something worth keeping: a finished line, or a line in progress (a Learn line whose guided step is done counts: the next step is "from memory")
-const hasProgress = (cp) => cp.qi > 0 || cp.results.length > 0 || !!(cp.line && (cp.line.ply > (cp.line.pre || 0) || cp.line.tries > 1 || cp.line.phase === "recall"));
+const hasProgress = (cp) => cp.qi > 0 || cp.results.length > 0 || !!(cp.line && (cp.line.lm || cp.line.hinted || cp.line.ply > (cp.line.pre || 0) || cp.line.tries > 1 || cp.line.phase === "recall"));
 let CP_MINE = null;   // the session id this tab last saved
 const lineSig = (ln) => fnv(ln.nodes.map((n) => n.san).join(" "));
 // Everything needed to carry on. Moves already played are not stored: they are the first `ply` moves of the line itself.
@@ -4916,12 +4934,18 @@ const openerPlies = () => (S && S.c && S.c.root && S.c.root.fen.split(" ")[1] ==
 function sessionSnapshot() {
   if (!S || S.kind === "speed" || !S.items || S.phase === "summary") return null;
   let qi = S.qi, line = null;
-  const secs = Math.round((performance.now() - (S.t0 || performance.now())) / 1000);
+  const elapsedTo = S.paused ? S.pauseAt : performance.now();
+  const secs = Math.round((elapsedTo - (S.t0 || elapsedTo)) / 1000);
   const fresh = (phase) => ({ phase, ply: 0, tries: S.tries || 1, lm: 0, hinted: false, think: [], trMiss: [], trOk: [], missed: [...(S.missed || [])], secs: 0 });
   if (S.result) { if (S.result.again) line = fresh("recall"); else qi = S.qi + 1; }
   else if (S.inter) line = fresh("recall");
   else if (S.line && S.phase) line = { phase: S.phase, ply: S.ply, pre: openerPlies(), tries: S.tries || 1, lm: S.lineMistakes || 0, hinted: !!S.hinted, think: (S.think || []).map(Math.round), trMiss: S.trMiss || [], trOk: S.trOk || [], missed: [...(S.missed || [])], secs };
   if (qi >= S.items.length) return null;     // nothing left to play
+  if (line && !S.result && !S.inter) {
+    line.afterMove = !!S.afterMove;
+    if (S.expect) line.prompt = { ply: S.ply, wrong: S.wrong, hint: S.hint, note: S.note };
+    else if (S.savedPrompt) line.prompt = S.savedPrompt;
+  }
   return {
     v: 1, sid: S.sid, kind: S.kind, scope: S.scope ? S.scope.id : null, multi: !!S.multi, blitz: !!S.blitz, started: S.started || Date.now(), saved: Date.now(), day: dayKey(now()),
     items: S.items.map((it) => ({ c: it.line.course.id, l: it.line.id, m: it.mode, r: it.retry ? 1 : 0, b: it.blind ? 1 : 0, sp: it.spot ? it.spot.ply : -1, g: lineSig(it.line) })),
@@ -5009,7 +5033,7 @@ function resumeSession() {
   renderSessionShell();
   revealBoard();
   if (h.dropped || h.changed || h.restarted) toast(h.restarted ? "That line changed since you left, so it starts again from the first move." : h.dropped ? "Some lines are gone or already done, so they were left out." : "A line changed since you left.");
-  const st = h.items[h.qi] && h.items[h.qi].spot ? null : h.line;   // a position restarts (it is one move)
+  const st = h.line;
   if (!st) { nextLine(); return true; }
   // the line in progress: put the board back where it was
   S.item = S.items[S.qi];
@@ -5026,6 +5050,9 @@ function restoreLine(st) {
   const ln = S.line;
   Object.assign(S, { phase: st.phase, ply: st.ply, from: 0, lineMistakes: st.lm || 0, think: st.think || [], obs: [], cur: null, expect: null, wrong: 0, hint: false, hinted: !!st.hinted, note: null, coach: null, result: null, inter: false, waitContinue: false, lastOpp: null, teachArrow: false, trMiss: st.trMiss || [], trOk: st.trOk || [] });
   S.resumeFirst = true;
+  S.from = S.item.spot ? S.item.spot.ply : 0;
+  S.afterMove = !!st.afterMove && pacedReview() && settings().reviewAuto === false;
+  S.savedPrompt = st.prompt;
   S.chess = new Chess(S.c.root.fen);
   for (let i = 0; i < st.ply; i++) S.chess.move(ln.nodes[i].san);
   const last = st.ply ? ln.nodes[st.ply - 1] : null;
@@ -5034,7 +5061,7 @@ function restoreLine(st) {
   App.main.instant(S.chess.fen(), { lastMove: S.lm, check: S.chess.inCheck(), turn: S.chess.turn() });
   App.main.arrows([]);
   renderSession();
-  later(step, 260);
+  if (!S.afterMove) later(step, 260);
 }
 function resumeInfo() {
   const cp = Checkpoint.read();
@@ -5101,8 +5128,8 @@ function startSpeed(c, opts) {
   if (S) endSession(true, { discard: true });
   if (App.theory) closeTheory(true);
   const p = prog(c.id);
-  const order = randomRunOrder(c);
-  S = { kind: "speed", sid: rid(10), missed: new Set(), c, p, queue: order, branch: runBranches(order), qi: 0, results: [], xp: 0, timers: new Set(), userColor: c.userColor, known: knownNodes(c, p), lm: undefined, line: null, streak: 0 };
+  const order = opts.order || randomRunOrder(c);
+  S = { kind: "speed", sid: rid(10), missed: new Set(), c, p, queue: order, initialOrder: order, frames: [], branch: runBranches(order), qi: 0, results: [], xp: 0, timers: new Set(), userColor: c.userColor, known: knownNodes(c, p), lm: undefined, line: null, streak: 0 };
   hideUnlock();
   document.body.dataset.kind = "speed";
   App.main.cg.set({ orientation: c.side });
@@ -5209,6 +5236,10 @@ function closeConfirm(choice) {
   }
   CONFIRM_BACK = null;
   if (!c) return;
+  if (c.kind === "restart-run") {
+    if (S && S.sid === c.sid) startSpeed(S.c, { go: true, order: S.initialOrder });
+    return;
+  }
   if (c.kind === "replace") {
     if (choice === "later") resumeSession();
     else { Checkpoint.clear(); startSession(c.start.kind, { ...c.start.opts, replace: true }); }
@@ -5232,7 +5263,7 @@ function endSession(silent, opts = {}) {
     journalSession("session_end", { done: S.results.length, planned: S.n0 || S.items.length, summary: S.phase === "summary", unfinished: work || null, saved: kept });
   }
   pushLeaderboard();
-  for (const id of S.timers) clearTimeout(id);
+  for (const timer of S.timers) clearTimeout(timer.id);
   cancelAnimationFrame(S.raf);
   cancelAnimationFrame(S.clockRaf);
   S = null;
@@ -5317,7 +5348,7 @@ function submitTyped(text) {
   const st = $("#kb-status"); const say = (m) => { if (st) st.textContent = m; srSay(m); };
   if (!S) return false;
   if (S.paused) { say("Paused. Press Resume to carry on."); return false; }
-  if (!text.trim()) { if (S.inter || S.result) { continueSession(); return true; } return false; }
+  if (!text.trim()) { if (S.inter || S.result || S.afterMove) { continueSession(); return true; } return false; }
   if (!S.expect) { say("Wait for the opponent's move."); return false; }
   const r = parseTyped(text, S.chess);
   if (r.error === "ambiguous") { say("More than one move fits. Type it in full, for example Nbd2 or e2e4."); return false; }
@@ -5337,19 +5368,24 @@ function kbEntryHTML() {
 function pauseSession() {
   if (!S || S.paused || S.kind === "speed" || S.blitz || S.phase === "summary" || S.phase === "done" || !$("#pause-ov")) return;
   S.paused = true; S.pauseAt = performance.now();
+  for (const timer of S.timers) { clearTimeout(timer.id); timer.remaining = Math.max(0, timer.due - S.pauseAt); }
   saveCheckpoint();
   $("#pause-ov").hidden = false;
   kbEnable(false);
+  for (const el of $$(".review-controls input, .review-controls button")) el.disabled = true;
   const b = $("#pause-ov [data-act=pause-resume]"); if (b) b.focus();
 }
 function resumePause() {
   if (!S || !S.paused) return;
   const d = performance.now() - S.pauseAt;
   S.t0 = (S.t0 || performance.now()) + d;
-  if (S.cur && S.cur.t0 != null) S.cur.t0 += d;
+  if (S.cur && S.cur.t0 != null) S.cur.t0 += Math.min(d, performance.now() - S.cur.t0);
+  if (S.expect) S.turnStart += d;
   S.paused = false;
+  for (const timer of S.timers) timer.start();
   const po = $("#pause-ov"); if (po) po.hidden = true;
   kbEnable(true);
+  for (const el of $$(".review-controls input, .review-controls button")) el.disabled = false;
   const pb = $('[data-act="pause"]'); if (pb) pb.focus();
 }
 // Draw the session panel and the space under the board (move list, blitz clock).
@@ -5359,10 +5395,13 @@ function renderSessionShell() {
     <section class="sess">
       ${uiMode() === "v2" && !S.blitz && S.kind !== "speed" ? kbEntryHTML() : ""}
       <div class="sess-head"><span class="sess-kind">${KIND[S.kind] || ""}</span><span class="sess-prog" id="sess-prog"></span>${uiMode() === "v2" && !(S.kind === "speed" || S.blitz) ? `<button class="btn ghost sm" data-act="pause" data-testid="act-pause">Pause <kbd>P</kbd></button>` : ""}<button class="btn ghost sm" data-act="exit" data-testid="act-exit">${uiMode() === "v2" && S.kind !== "speed" ? "Save and exit" : "Exit"} <kbd>Esc</kbd></button></div>
-      <div class="sess-bar"><i id="sess-bar"></i></div>
+      <div class="sess-bar" role="progressbar" aria-label="Session progress" aria-valuemin="0"><i id="sess-bar"></i></div>
       <div id="sess-main"></div>
     </section>`;
   $("#board-under").innerHTML = `${S.blitz ? `<div class="blitz-clock" aria-label="Move clock"><div class="blitz-track"><i id="blitz-bar"></i></div><span id="blitz-left">5.0</span></div>` : ""}<div class="sheet" id="sheet" aria-label="Moves played"></div>`;
+  if (S.kind !== "speed" && !S.blitz) $("#board-under").insertAdjacentHTML("afterbegin", `<div class="review-controls" hidden>
+    <b id="review-progress"></b><label><input type="checkbox" id="review-auto"> Auto-advance after my move</label>
+    <button class="btn gold" data-act="continue" id="review-next" hidden>Continue <kbd>Space</kbd></button></div>`);
   $("#board-top").innerHTML = S.kind === "speed" ? `<div class="mini-timer"><span data-timer>0.00</span><span class="mini-score" data-score>0</span><span id="mini-split"></span></div>` : "";
   renderVarChip();
 }
@@ -5404,20 +5443,36 @@ function renderProgress() {
     if (S.phase === "summary") { done = total; text = "Done"; }
     else if (S.qi >= n0) { done = total; text = `Revisit ${Math.min(S.qi - n0 + 1, extra)} of ${extra}`; }
     else {
-      done = S.qi; const it = S.items[S.qi];
+      done = S.qi + (S.result && !S.result.again ? 1 : 0); const it = S.items[S.qi];
       text = `Line ${S.qi + 1} of ${n0}${it ? " · " + MODE_LABEL[it.mode] : ""}${extra > 0 ? ` · ${extra} to revisit` : ""}`;
     }
   }
   el.textContent = text;
+  bar.parentElement.setAttribute("aria-valuemax", total);
+  bar.parentElement.setAttribute("aria-valuenow", done);
+  bar.parentElement.setAttribute("aria-valuetext", text);
   bar.style.width = `${total ? (100 * done) / total : 0}%`;
   const ms = $("#mini-split");
   if (ms) ms.textContent = S.kind === "speed" && S.running ? `Line ${Math.min(done + 1, total)}/${total}` : "";
 }
 
+function pacedReview() {
+  return S && S.line && S.item && !S.blitz && !S.item.spot && (S.item.mode === "review" || (S.kind === "review" && S.item.retry));
+}
 // The moves played so far, under the board.
 function renderMoves() {
   const el = $("#sheet");
   if (!el || !S) return;
+  const controls = $(".review-controls");
+  if (controls) {
+    controls.hidden = !pacedReview();
+    if (!controls.hidden) {
+      const nodes = S.line.nodes, own = (n) => n.color === S.userColor;
+      $("#review-progress").textContent = `${$("#sess-prog").textContent} · ${nodes.slice(0, S.ply).filter(own).length} of ${nodes.filter(own).length} moves played`;
+      $("#review-auto").checked = settings().reviewAuto !== false;
+      $("#review-next").hidden = !S.afterMove;
+    }
+  }
   if (!S.line || S.phase === "summary" || S.phase === "intro" || S.phase === "countdown") { el.innerHTML = ""; return; }
   let played = S.line.nodes.slice(0, S.ply);
   if (S.transposed) {   // reached by another move order: show the moves as they were played
@@ -5498,7 +5553,7 @@ function startLine(phase, from = 0) {
   App.main.reset();
   App.main.show(fen, { lastMove: S.lm, check: S.chess.inCheck(), turn: S.chess.turn() });
   App.main.arrows([]);
-  S.peek = false; S.chosenNote = null; S.transposed = false; S.spotWhy = null;
+  S.peek = false; S.chosenNote = null; S.transposed = false; S.spotWhy = null; S.afterMove = false;
   renderSession();
   if (phase !== "speed") showVarLabel();
   if (phase === "speed") step(); else later(step, 260);
@@ -5520,11 +5575,15 @@ function step() {
     return;
   }
   S.expect = node; S.wrong = 0; S.hint = false; S.altShown = false;
+  if (S.savedPrompt && S.savedPrompt.ply === S.ply) {
+    S.wrong = S.savedPrompt.wrong || 0; S.hint = !!S.savedPrompt.hint; S.note = S.savedPrompt.note;
+  }
+  S.savedPrompt = null;
   S.turnStart = performance.now();
   S.teachArrow = S.phase === "teach" && !S.known.has(node.id);
   if (S.kind !== "speed") obsStart(node);
   App.main.allow(S.chess);
-  App.main.arrows(S.teachArrow ? [arrowFor(node, "gold")] : []);
+  App.main.arrows(S.wrong || S.hint ? [arrowFor(node, "fix")] : S.teachArrow ? [arrowFor(node, "gold")] : []);
   renderPrompt();
   renderMoves();
   if (S.blitz && S.phase === "review") startMoveClock();
@@ -5575,6 +5634,7 @@ function blitzTimeout() {
 // Play the opponent's move from the line.
 function playOpp(node) {
   const mv = S.chess.move(node.san);
+  if (S.kind === "speed") recordRunFrame(node);
   srSay(`Opponent plays ${mv.san}`);
   S.lm = [mv.from, mv.to];
   App.main.show(S.chess.fen(), { lastMove: S.lm, check: S.chess.inCheck(), turn: S.chess.turn() });
@@ -5969,15 +6029,14 @@ function spotDone() {
     if (rec.closed !== "shaky") { pay = troublePay(key); rec.xp = pay.xp; if (pay.why === "cap") trs.capped = true; }
     if (!pay || !pay.xp) saveProfile();
   }
-  let gap = 0, tight = false;
+  let gap = 0;
   if (!rec.closed) {
-    gap = first ? TR_GAPS[Math.min(rec.streak, TR_GAPS.length) - 1] || TR_GAPS[2] : TR_GAPS[0];
-    const others = S.items.length - (S.qi + 1);
-    tight = others < 2;
-    S.items.splice(Math.min(S.items.length, S.qi + 1 + gap), 0, { ...it });
+    const targetGap = first ? TR_GAPS[Math.min(rec.streak, TR_GAPS.length) - 1] : TR_GAPS[0];
+    gap = Math.min(targetGap, S.items.length - S.qi - 1);
+    S.items.splice(S.qi + 1 + gap, 0, { ...it });
   }
   const book = mvLabel(node, true);
-  const back = !rec.closed ? (tight ? " It is the last one, so it comes right back." : ` It comes back after ${gap > 1 ? "a few" : "one"} other position${gap > 1 ? "s" : ""}.`) : "";
+  const back = rec.closed ? "" : gap ? ` It comes back after ${plural(gap, "other position")}.` : " It comes back next.";
   let grade, label, text;
   if (rec.closed === "shaky") {
     grade = "again"; label = "Still shaky";
@@ -5988,7 +6047,7 @@ function spotDone() {
   else { grade = "again"; label = "Missed"; text = `${S.spotWhy || troubleExplain(node, null, "")}${back}`; }
   if (pay && pay.xp) text += ` +${pay.xp} XP.`;
   else if (pay && pay.why === "cap") text += ` Daily practice XP limit reached (${TR_XP_DAILY_CAP}).`;
-  S.result = { grade, label, text, spot: { key, closed: rec.closed, why: rec.closed === "shaky" || !first ? `#why/${encodeURIComponent(c.id)}/${ln.idx}/${ply}` : "" } };
+  S.result = { grade, label, text, explainSpot: rec.closed === "shaky" || !first };
   saveCheckpoint();
   // a right answer moves on by itself (the setting "After a correct line"); a miss waits so the explanation can be read
   showResult(first);
@@ -6021,6 +6080,7 @@ function fixedSpots() {
 
 // You moved a piece: check it against the line.
 function handleUserMove(orig, dest, promo) {
+  if (S && S.paused) { resyncBoard(); return; }
   if (!S || !S.expect) { if (S) resyncBoard(); return; }
   const node = S.expect;
   const cands = S.chess.moves({ verbose: true }).filter((m) => m.from === orig && m.to === dest && (!promo || m.promotion === promo));
@@ -6049,7 +6109,7 @@ function acceptMove(node, mv) {
   App.main.flash(mv.to, "good");
   Sound.play(mv.captured ? "capture" : "move");
   if (S.blitz) { stopMoveClock(); S.blitzStats.moves++; if (!S.wrong && !S.hint) S.blitzStats.inTime++; }
-  if (S.phase === "speed") speedHit(dt);   // scored before the streak below moves on
+  if (S.phase === "speed") { recordRunFrame(node); speedHit(dt); }   // score before advancing the streak
   if (S.cur && S.cur.ply === S.ply) { const c = S.cur; c.ms = c.t0 != null ? performance.now() - c.t0 : dt; c.clock = c.t0 != null ? "ready-frame" : "approx-ready"; obsFirst("book"); }
   if (!S.wrong && !S.hint) {
     if (S.phase !== "teach") S.trOk.push(S.ply);
@@ -6063,6 +6123,12 @@ function acceptMove(node, mv) {
   // In Learn, a new move's note was already shown next to its arrow, so it isn't repeated.
   if (S.kind !== "speed") S.coach = node.comment && !(S.phase === "teach" && S.teachArrow) ? [{ node, who: "me" }] : [];
   if (S.phase === "recall" || S.phase === "review") { if (!S.wrong && !S.hint && !(S.item && S.item.spot)) gainMoveXP(); }
+  if (pacedReview() && settings().reviewAuto === false && S.ply < S.line.nodes.length) {
+    S.afterMove = true;
+    App.main.lock();
+    renderPrompt(); renderMoves(); saveCheckpoint();
+    return;
+  }
   renderMoves();
   step();
 }
@@ -6122,7 +6188,7 @@ function wrongMove(node, mv) {
     App.main.arrows([arrowFor(node, "gold")]);
   } else {
     if (S.wrong === 1 && !S.hint) S.lineMistakes++;
-    if (S.phase === "speed") speedMiss();
+    if (S.phase === "speed") { recordRunFrame(node, mv); speedMiss(); }
     S.note = S.item && S.item.spot ? { kind: "fix", text: (S.spotWhy = troubleExplain(node, mv, where)) }
       : { kind: "fix", text: `${tried} isn't the book move. ${where ? where + " " : ""}Play ${mvLabel(node, true)}.${node.comment && S.phase !== "speed" ? " " + node.comment : ""}` };
     App.main.arrows([arrowFor(node, "fix")]);
@@ -6134,7 +6200,7 @@ function wrongMove(node, mv) {
 // Show move (H): reveals the move, and counts as a mistake.
 function useHint() {
   // no hint needed once the red arrow already shows the move
-  if (!S || !S.expect || S.phase === "speed" || S.phase === "teach" || S.hint || S.wrong) return;
+  if (!S || S.paused || !S.expect || S.phase === "speed" || S.phase === "teach" || S.hint || S.wrong) return;
   S.hint = true;
   S.hinted = true;
   S.streak = 0;
@@ -6277,7 +6343,8 @@ function showResult(auto) {
 
 // Continue (Space): go on to the next step or line.
 function continueSession() {
-  if (!S) return;
+  if (!S || S.paused) return;
+  if (S.afterMove) { S.afterMove = false; renderMoves(); step(); return; }
   if (S.inter) { S.inter = false; hideOverlay(); startLine("recall", 0); return; }
   if (!S.result) return;
   clearFx();
@@ -6329,7 +6396,11 @@ function promptHTML() {
   if (S.result) {
     const r = S.result;
     out.push(`<div class="result"><span class="pill ${r.grade}">${esc(r.label || GRADE[r.grade])}</span><p>${esc(r.text)}</p></div>`);
-    if (r.spot && r.spot.why) out.push(`<p class="tr-why-link"><a href="${esc(r.spot.why)}" data-testid="tr-why">Review why we play it</a></p>`);
+    if (r.explainSpot) {
+      const node = S.line.nodes[S.item.spot.ply];
+      const reasons = [node.comment, ...moveIdea(node), ...whyEngine(node)].filter(Boolean);
+      out.push(`<details class="how"><summary data-testid="tr-why">Why play ${esc(mvLabel(node, true))}?</summary>${reasons.map((s) => `<p>${esc(s)}</p>`).join("")}</details>`);
+    }
     if (r.blind) out.push(`<p class="var-played" data-testid="var-played">You played the <b>${esc(r.blind.name)}</b> variation.${r.blind.mode === "practice" ? " It wasn't due, so your schedule is unchanged." : ""}</p>`);
     if (r.lv) out.push(`<p class="lv-line ${r.lv.to > r.lv.from ? "up" : r.lv.to < r.lv.from ? "down" : ""}">${r.lv.from >= 0 && r.lv.from !== r.lv.to ? lvlBadge(r.lv.from, true) + `<span class="arr">&rarr;</span>` : ""}${lvlBadge(r.lv.to, true)}${r.lv.to > r.lv.from ? `<span class="lv-tag">${r.lv.from < 0 ? "New line" : "Level up"}</span>` : ""}</p>`);
     if (r.capped && r.learn && r.why) out.push(`<div class="why-miss" data-testid="why-miss"><p class="prompt-k">Where it went wrong</p><ul>${r.why.map((w) => `<li>${esc(w)}</li>`).join("")}</ul></div>`);
@@ -6342,6 +6413,7 @@ function promptHTML() {
   }
   // coach bubble: the note on your last move and on the opponent's reply
   if (S.coach && S.coach.length) out.push(`<div class="coach-box">${S.coach.map((c) => `<p class="coach ${c.who}"><span class="tag">${esc(mvLabel(c.node, true))}</span>${esc(c.node.comment)}</p>`).join("")}</div>`);
+  if (S.afterMove) { out.push('<p class="prompt-note">Correct. Continue when you are ready.</p>'); return out.join(""); }
   if (S.expect) {
     const n = S.expect;
     out.push(`<p class="prompt-k">Your move</p>`);
@@ -6597,6 +6669,53 @@ function liveScore(streak = S.streak) {
 }
 const streakText = (n) => (n ? `${n} in a row, x${comboMult(n).toFixed(2)}` : "no streak");
 
+// Keep the finished attempt available while its scorecard is open. A rejected move is
+// shown from the position before the attempt, including repeated slips on the same move.
+function recordRunFrame(node, miss) {
+  S.frames.push({ line: S.line, node, miss: miss && { from: miss.from, to: miss.to, san: miss.san } });
+}
+function openRunPlayback(missesOnly) {
+  if (!S || S.kind !== "speed" || S.phase !== "done") return;
+  const frames = missesOnly ? S.frames.filter((f) => f.miss) : S.frames;
+  if (!frames.length) return;
+  S.playback = { frames, missesOnly, at: 0 };
+  $("#sheet").hidden = true;
+  $("#board-under").querySelector(".run-playback")?.remove();
+  $("#board-under").insertAdjacentHTML("afterbegin", `<section class="run-playback" aria-label="Run replay">
+    <div role="status"><b class="playback-count"></b><p class="playback-move"></p></div>
+    <div class="tools"><button class="btn" data-act="frame-prev">Previous</button><button class="btn gold" data-act="frame-next">Next</button>
+    <button class="btn ghost" data-act="frame-close">Back to score</button></div></section>`);
+  showRunFrame(0);
+  const panel = $(".run-playback");
+  panel.querySelector("button:not(:disabled)").focus({ preventScroll: true });
+  revealBoard();
+}
+function showRunFrame(delta) {
+  if (!S || !S.playback) return;
+  const p = S.playback;
+  p.at = clamp(p.at + delta, 0, p.frames.length - 1);
+  const { line, node, miss } = p.frames[p.at];
+  const chess = new Chess(miss ? node.parent.fen : node.fen);
+  App.main.instant(chess.fen(), { lastMove: miss ? undefined : [node.from, node.to], check: chess.inCheck(), turn: chess.turn() });
+  App.main.arrows(miss ? [arrowFor(miss, "fix"), arrowFor(node, "gold")] : []);
+  const panel = $(".run-playback");
+  panel.querySelector(".playback-count").textContent = `${p.missesOnly ? "Mistake" : "Step"} ${p.at + 1} of ${p.frames.length} · ${line.name}`;
+  panel.querySelector(".playback-move").textContent = miss
+    ? `You tried ${miss.san}. The book move is ${mvLabel(node, true)}.` : `${node.color === S.userColor ? "You played" : "Opponent played"} ${mvLabel(node, true)}.`;
+  panel.querySelector("[data-act=frame-prev]").disabled = p.at === 0;
+  panel.querySelector("[data-act=frame-next]").disabled = p.at === p.frames.length - 1;
+}
+function closeRunPlayback() {
+  if (!S || !S.playback) return;
+  const trigger = S.playback.missesOnly ? "speed-misses" : "speed-replay";
+  S.playback = null;
+  $(".run-playback").remove();
+  $("#sheet").hidden = false;
+  App.main.instant(S.chess.fen(), { lastMove: S.lm, check: S.chess.inCheck(), turn: S.chess.turn() });
+  App.main.arrows([]);
+  $(`[data-act="${trigger}"]`).focus();
+}
+
 // The speed run is over: save the time and check for a new best.
 function finishSpeed() {
   if (S.phase === "done") return;
@@ -6670,6 +6789,8 @@ function speedHTML() {
       <dl class="hits">${JUDGE.map((j) => `<div class="h-${j.k}"><dt>${j.name}</dt><dd>${cnt[j.k]}</dd></div>`).join("")}<div class="h-miss"><dt>Miss</dt><dd>${cnt.miss}</dd></div></dl>
       <dl class="facts"><div><dt>Time</dt><dd>${fmtTime(r.t)}</dd></div><div><dt>Right first try</dt><dd>${r.n ? Math.round((100 * (r.n - r.miss)) / r.n) : 0}%</dd></div><div><dt>Best streak</dt><dd>${r.combo}</dd></div></dl>
       <p class="finish-meta">${Math.round(r.rating * 100)}% of a perfect run &middot; number ${sm.rank} of ${sm.count} on your list &middot; +${sm.xp} XP</p>
+      <div class="sum-actions"><button class="btn" data-act="speed-replay">Replay run</button>
+        ${r.m ? `<button class="btn" data-act="speed-misses">Review ${plural(r.m, "mistake")}</button>` : ""}</div>
       <p class="finish-meta">The lines, in the order they came up this run:</p>
       <ol class="splits">${splitsHTML()}</ol>
       <div class="sum-actions">
@@ -6686,6 +6807,7 @@ function speedHTML() {
       <div class="timer-sub"><span>Best <b>${pb ? pb.score.toLocaleString() : "--"}</b></span>${fast != null ? `<span>Fastest <b>${fmtTime(fast)}</b></span>` : ""}<span id="mist">${plural(S.counts.miss, "miss", "misses")}</span></div>
     </div>
     <div id="speed-note">${speedNoteHTML()}</div>
+    <button class="btn" data-act="speed-restart">Restart run</button>
     <ol class="splits" id="splits">${splitsHTML()}</ol>`;
 }
 const speedNoteHTML = () => (S.note ? `<p class="note note-${S.note.kind}">${esc(S.note.text)}</p>` : "");
@@ -6853,7 +6975,7 @@ function parseJournal(text) {
   if (typeof o.schema !== "number" || o.schema < 1) throw new Error("it has no version number");
   if (o.schema > JOURNAL_SCHEMA) throw new Error("it was made by a newer version of Book Run");
   if (o.events.length > 200000) throw new Error("it is too large");
-  const ok = new Set(["line_shown", "line_done", "session_start", "session_end", "speed_run", "speed_abandoned"]);
+  const ok = new Set(["line_shown", "line_done", "session_start", "session_resume", "session_end", "speed_run", "speed_abandoned"]);
   const seen = new Set(), out = [];
   for (const [i, e] of o.events.entries()) {
     if (!e || typeof e !== "object" || typeof e.id !== "string" || !e.id || e.id.length > 120 || !ok.has(e.kind) || typeof e.at !== "number" || !isFinite(e.at))
@@ -8193,6 +8315,14 @@ document.addEventListener("click", (e) => {
     case "card-copy": copyCard(); break;
     case "close-card": $("#cardmodal").hidden = true; break;
     case "go": speedGo(); break;
+    case "speed-restart":
+      if (S && S.kind === "speed" && S.running) openConfirm({ kind: "restart-run", sid: S.sid, title: "Restart this run?", text: "Start the same opening order again with a fresh clock and score.", stay: "Keep playing", leave: "Restart run" });
+      break;
+    case "speed-replay": openRunPlayback(false); break;
+    case "speed-misses": openRunPlayback(true); break;
+    case "frame-prev": showRunFrame(-1); break;
+    case "frame-next": showRunFrame(1); break;
+    case "frame-close": closeRunPlayback(); break;
     case "speed-again": startSession("speed", { go: true }); break;
     case "continue": continueSession(); break;
     case "why-miss": whyMiss(); break;
@@ -8307,6 +8437,12 @@ document.addEventListener("keydown", (e) => {
     return;
   }
   if (S) {
+    if (S.playback && ["ArrowLeft", "ArrowRight", "Escape", "Enter", " "].includes(e.key)) {
+      e.preventDefault();
+      if (e.key === "Escape") closeRunPlayback();
+      else showRunFrame(e.key === "ArrowLeft" ? -1 : 1);
+      return;
+    }
     if (e.key === "Escape") { e.preventDefault(); if (S.paused) resumePause(); else if ($("#unlock").classList.contains("show") && !unfinishedWork()) hideUnlock(); else exitSession(); }
     else if (S.paused) { if (e.key === "p" || e.key === "P" || e.key === "Enter" || e.key === " ") { e.preventDefault(); if (document.activeElement && document.activeElement.dataset.act === "pause-exit") return; resumePause(); } }
     else if ((e.key === "p" || e.key === "P") && uiMode() === "v2") pauseSession();
@@ -8315,7 +8451,7 @@ document.addEventListener("keydown", (e) => {
     else if (e.key === "Enter" || e.key === " ") {
       if (S.kind === "speed" && S.phase === "intro") speedGo();
       else if (S.kind === "speed" && S.phase === "done") startSession("speed", { go: true });
-      else if (S.inter || S.result) continueSession();
+      else if (S.inter || S.result || S.afterMove) continueSession();
       else return;
       e.preventDefault();
     }
@@ -8328,6 +8464,11 @@ document.addEventListener("keydown", (e) => {
 });
 
 ["input", "change"].forEach((ev) => $("#modal").addEventListener(ev, (e) => { if (e.target.matches("input, textarea")) impCheck(); }));
+document.addEventListener("change", (e) => {
+  if (e.target.id !== "review-auto" || !pacedReview()) return;
+  setSetting("reviewAuto", e.target.checked);
+  if (e.target.checked && S.afterMove) continueSession();
+});
 $("#settings").addEventListener("change", (e) => {
   const t = e.target;
   if (t.id === "set-plan-min") { const r = planCustom(t.value); if (r.ok) { renderSettings(); if (!S && App.view === "home") refreshView(); } else { const e = $("#plan-err"); if (e) { e.textContent = r.msg; e.hidden = false; } t.setAttribute("aria-invalid", "true"); } }
