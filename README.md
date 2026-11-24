@@ -48,11 +48,14 @@ From the repository root, run
     python3 build.py
     node --test test/training.test.js
     python3 tools/launch/build-site.py
+    BOOKRUN_DIST_DIR=site-dist/app node --test test/training.test.js
     node tools/launch/csp-check.js
 
 The training tests use fresh browser profiles and local build files. They exercise speedruns, touch input,
-continuous Trouble Spots, review pacing, pause and resume, and backup restoration. Set `BOOKRUN_DIST_DIR=site-dist/app`
-to run them against the paid build. Set `CHROME_PATH` to a local Chrome executable to use an installed browser.
+continuous Trouble Spots, review pacing, pause and resume, and backup restoration. Set `CHROME_PATH` to a local
+Chrome executable to use an installed browser. GitHub Actions runs these checks on pull requests against the
+standalone trainer and the draft site. The draft security check loads the site with its generated headers and
+uses a simulated license response.
 
 ## What is in here
 

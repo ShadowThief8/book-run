@@ -98,6 +98,51 @@ test('restart discards the attempt; replay and every slip are read-only', async 
   assert.deepEqual(await runs(page), saved);
 });
 
+test('restarting after a split discards trouble marks and a completed score commits them once', async (t) => {
+  const page = await setup(t, { ui: 'v1', width: 375 });
+  const before = await cards(page), history = await runs(page);
+  await navigate(page, cid);
+  await action(page, 'speed').tap();
+  await action(page, 'go').tap();
+  async function missFirstLine() {
+    await waitMove(page);
+    await correct(page);
+    await page.waitForFunction(() => BookRun.S.ply === 2 && !!BookRun.S.expect);
+    const line = await page.evaluate(() => BookRun.S.line.id);
+    await page.evaluate(() => BookRun.submitTyped('h4'));
+    await correct(page);
+    await page.waitForFunction(() => BookRun.S.qi === 1 && !!BookRun.S.expect);
+    return line;
+  }
+  await missFirstLine();
+  assert.deepEqual(await cards(page), before);
+  await action(page, 'speed-restart').tap();
+  await action(page, 'confirm-leave').tap();
+  assert.deepEqual(await runs(page), history);
+  assert.deepEqual(await cards(page), before);
+  const line = await missFirstLine();
+  // The last opponent move can finish the run with its restart dialog open.
+  await page.evaluate(() => {
+    BookRun.submitTyped(BookRun.S.expect.san);
+    document.querySelector('[data-act="speed-restart"]').click();
+  });
+  await page.waitForFunction(() => BookRun.S.phase === 'done');
+  assert.equal(await page.locator('#confirm').isVisible(), false);
+  const after = await cards(page);
+  assert.equal(after[line].tr[2].m, before[line].tr[2].m + 1);
+  for (const [id, card] of Object.entries(after)) {
+    const { tr, t: touched, ...schedule } = card;
+    const { tr: oldTr, t: oldTime, ...oldSchedule } = before[id];
+    assert.deepEqual(schedule, oldSchedule);
+    assert.ok(touched >= oldTime);
+    if (id !== line) assert.equal(tr[2].s, oldTr[2].s + 1);
+  }
+  await page.reload();
+  await ready(page);
+  assert.deepEqual(await cards(page), after);
+  assert.equal((await runs(page)).length, history.length + 1);
+});
+
 test('touch input from Black can choose the other book branch and replay a clean run', async (t) => {
   const page = await setup(t, { ui: 'v1', width: 320, side: 'black' });
   await navigate(page, cid);
@@ -234,4 +279,93 @@ test('export and restore cards, old scores, settings and a resumed learning jour
   assert.equal(await restored.page.evaluate(() => BookRun.advanceMode()), 'off');
   assert.equal(await restored.page.evaluate(() => BookRun.profile().settings.newPerDay), 7);
   assert.deepEqual((await restored.page.evaluate(() => BookRun.Journal.all())).map((e) => e.id).sort(), source.map((e) => e.id).sort());
+});
+
+test('resuming a hinted review keeps earlier answers and first attempts in learning history', async (t) => {
+  const page = await setup(t);
+  await navigate(page, 'reviews');
+  await waitMove(page);
+  const line = await page.evaluate(() => BookRun.S.line.id);
+  await correct(page);
+  await waitMove(page);
+  await action(page, 'hint').click();
+  await page.reload();
+  await action(page, 'confirm-later').click();
+  await waitMove(page);
+  await correct(page);
+  await page.waitForFunction(() => !!BookRun.S.result);
+  const event = await page.evaluate(async (id) => (await BookRun.Journal.all()).find((e) => e.kind === 'line_done' && e.line === id), line);
+  assert.deepEqual(event.obs.map((o) => [o.ply, o.target]), [[0, 'recalled'], [2, 'assisted']]);
+  assert.deepEqual(event.firstTry, { decisions: 2, book: 1 });
+  assert.equal(event.obs[1].timing, 'restored');
+});
+
+test('a checkpoint written before prompt tracking still remembers a wrong move', async (t) => {
+  const page = await setup(t);
+  await navigate(page, 'reviews');
+  await waitMove(page);
+  await page.evaluate(() => {
+    BookRun.submitTyped('h4');
+    const checkpoint = BookRun.Checkpoint.read();
+    delete checkpoint.line.prompt;
+    delete checkpoint.line.obs;
+    BookRun.Checkpoint.write(checkpoint);
+  });
+  await page.reload();
+  await action(page, 'confirm-later').click();
+  await waitMove(page);
+  assert.equal(await page.evaluate(() => BookRun.S.wrong), 1);
+  const before = await xp(page);
+  await correct(page);
+  assert.equal(await xp(page), before);
+});
+
+test('Save and exit from a paused course uncovers the board and preserves the manual stop', async (t) => {
+  const page = await setup(t, { width: 390 });
+  await navigate(page, cid);
+  await action(page, 'review').tap();
+  await waitMove(page);
+  await page.locator('#review-auto').uncheck();
+  await correct(page);
+  const position = await page.evaluate(() => BookRun.S.chess.fen());
+  await action(page, 'pause').tap();
+  await action(page, 'pause-exit').tap();
+  await page.waitForFunction(() => !BookRun.S);
+  assert.equal(await page.locator('#pause-ov').isVisible(), false);
+  assert.equal(await page.locator('#confirm').isVisible(), false);
+  await action(page, 'resume').tap();
+  await page.locator('#review-next').waitFor();
+  assert.equal(await page.evaluate(() => BookRun.S.chess.fen()), position);
+  await page.locator('#review-next').tap();
+  await waitMove(page);
+});
+
+test('overlapping practice backups retain spot histories and same-day XP receipts', async (t) => {
+  const page = await setup(t);
+  const result = await page.evaluate(() => {
+    const d = '2026-01-11';
+    const a = { updatedAt: 9, trp: { a: { n: 1, ok: 0, miss: 1, last: 7 } }, trx: { d, n: 2, k: { a: 1 } } };
+    const b = { updatedAt: 10, trp: { b: { n: 2, ok: 1, miss: 1, last: 8 } }, trx: { d, n: 2, k: { b: 1 } } };
+    const joined = BookRun.mergeDoc('profile', a, b);
+    return { joined, repeated: BookRun.mergeDoc('profile', joined, a) };
+  });
+  for (const merged of [result.joined, result.repeated]) {
+    assert.deepEqual(Object.keys(merged.trp).sort(), ['a', 'b']);
+    assert.deepEqual(merged.trx, { d: '2026-01-11', n: 4, k: { a: 1, b: 1 } });
+  }
+});
+
+test('a malformed later document in a backup leaves existing progress intact', async (t) => {
+  const page = await setup(t);
+  const before = { xp: await xp(page), cards: await cards(page), runs: await runs(page) };
+  await page.getByTestId('act-settings').click();
+  const docs = { profile: { xp: before.xp + 99 }, ['course_' + cid]: { runs: {} } };
+  await page.locator('#set-import').setInputFiles({
+    name: 'incomplete-backup.json', mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify({ app: 'book-run', version: 1, docs })),
+  });
+  await page.waitForFunction(() => document.querySelector('#toast').textContent.includes("Couldn't import"));
+  await page.reload();
+  await ready(page);
+  assert.deepEqual({ xp: await xp(page), cards: await cards(page), runs: await runs(page) }, before);
 });

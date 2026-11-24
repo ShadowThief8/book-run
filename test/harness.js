@@ -9,7 +9,7 @@ async function open({ width = 1280, height = 900, touch = false, initScript } = 
   const root = path.resolve(process.env.BOOKRUN_DIST_DIR || path.join(__dirname, '../dist'));
   await fs.access(path.join(root, 'index.html'));
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH });
-  const context = await browser.newContext({ viewport: { width, height }, hasTouch: touch });
+  const context = await browser.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch, deviceScaleFactor: touch ? 2 : 1 });
   context.setDefaultTimeout(10000);
   await context.addInitScript(() => {
     if (!localStorage.getItem('bookrun.v1.profile')) localStorage.setItem('bookrun.v1.profile', JSON.stringify({

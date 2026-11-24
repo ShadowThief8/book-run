@@ -2020,6 +2020,22 @@ function mergeDoc(k, a, b) {
     if (a.rb != null || b.rb != null) out.rb = Math.max(a.rb || 0, b.rb || 0);
     if (a.ops || b.ops) out.ops = [...new Set([...(a.ops || []), ...(b.ops || [])])].slice(-60);
     if (a.ob || b.ob) out.ob = a.ob && a.ob.done ? a.ob : b.ob && b.ob.done ? b.ob : a.ob || b.ob;
+    if (a.trp && b.trp) {
+      const history = { ...a.trp };
+      for (const [key, r] of Object.entries(b.trp)) {
+        const old = history[key];
+        history[key] = old ? { n: Math.max(old.n || 0, r.n || 0), ok: Math.max(old.ok || 0, r.ok || 0),
+          miss: Math.max(old.miss || 0, r.miss || 0), last: Math.max(old.last || 0, r.last || 0) } : r;
+      }
+      trimSpotHistory(history);
+      out.trp = history;
+    }
+    if (a.trx && b.trx) {
+      if (a.trx.d === b.trx.d) {
+        const k = { ...a.trx.k, ...b.trx.k };
+        out.trx = { d: a.trx.d, k, n: Math.min(TR_XP_DAILY_CAP, Math.max(a.trx.n || 0, b.trx.n || 0, Object.keys(k).length * TR_XP)) };
+      } else out.trx = a.trx.d > b.trx.d ? a.trx : b.trx;
+    }
     return out;
   }
   if (k.startsWith("course_")) {
@@ -2153,7 +2169,17 @@ function opCard(op) {
     const cur = p.cards[op.lid];
     if (!(cur && (cur.t || 0) > (op.card.t || 0) && cur.reps > op.card.reps)) p.cards[op.lid] = clone(op.card);   // a newer review of this line already saved is kept
   }
-  if (op.run && !p.runs.some((r) => r.at === op.run.at && r.t === op.run.t)) { p.runs.push(clone(op.run)); p.runs = pruneRuns(p.runs); }
+  if (op.run && !p.runs.some((r) => r.at === op.run.at && r.t === op.run.t)) {
+    p.runs.push(clone(op.run));
+    p.runs = pruneRuns(p.runs);
+    for (const entry of op.runTrouble || []) {
+      const card = p.cards[entry.line];
+      if (card && !(card.t > entry.at)) {
+        applyTrouble(card, entry.misses, entry.clean, entry.at);
+        card.t = entry.at;
+      }
+    }
+  }
   saveProg(op.cid);
 }
 // step 3 (returns false when this id was applied before)
@@ -3258,10 +3284,18 @@ const Journal = {
 function rid(n) { const a = new Uint8Array(n); (window.crypto || {}).getRandomValues ? crypto.getRandomValues(a) : a.forEach((_, i) => (a[i] = Math.random() * 256)); return [...a].map((x) => x.toString(36).padStart(2, "0").slice(-2)).join(""); }
 function tzName() { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch { return ""; } }
 // What one decision looked like, for the journal. A decision is one of your moves in a line.
-function obsStart(node) {
+function obsStart(node, saved) {
   if (!S) return;
   const cur = { ply: S.ply, san: node.san, first: null, wrong: [], alts: [], other: [], hint: false, guided: !!S.teachArrow, pre: App.main.hasPremove(), hidden: document.hidden, ms: null, t0: null, clock: null, q: null, restored: !!S.resumeFirst,
     siblings: node.parent.children.filter((ch) => ch !== node && ch.color === node.color).length };
+  if (saved) {
+    // Preserve the first attempt, but start timing the resumed prompt in this tab.
+    Object.assign(cur, saved, { t0: null, ms: null, clock: null, restored: true });
+  } else if (S.hint || S.wrong) {
+    // Earlier checkpoints saved the answer flags without the journal observation.
+    cur.first = S.hint ? "hint" : "wrong";
+    cur.hint = S.hint;
+  }
   S.resumeFirst = false;       // the first prompt after a resume is not a clean measure of recall time
   S.cur = cur;
   (S.obs = S.obs || []).push(cur);
@@ -4925,7 +4959,7 @@ const Checkpoint = {
   hasSaved() { const c = this.read(); return !!c && hasProgress(c); },
 };
 // something worth keeping: a finished line, or a line in progress (a Learn line whose guided step is done counts: the next step is "from memory")
-const hasProgress = (cp) => cp.qi > 0 || cp.results.length > 0 || !!(cp.line && (cp.line.lm || cp.line.hinted || cp.line.ply > (cp.line.pre || 0) || cp.line.tries > 1 || cp.line.phase === "recall"));
+const hasProgress = (cp) => cp.qi > 0 || cp.results.length > 0 || !!(cp.line && (cp.line.lm || cp.line.hinted || cp.line.prompt?.observation?.first || cp.line.ply > (cp.line.pre || 0) || cp.line.tries > 1 || cp.line.phase === "recall"));
 let CP_MINE = null;   // the session id this tab last saved
 const lineSig = (ln) => fnv(ln.nodes.map((n) => n.san).join(" "));
 // Everything needed to carry on. Moves already played are not stored: they are the first `ply` moves of the line itself.
@@ -4943,7 +4977,9 @@ function sessionSnapshot() {
   if (qi >= S.items.length) return null;     // nothing left to play
   if (line && !S.result && !S.inter) {
     line.afterMove = !!S.afterMove;
-    if (S.expect) line.prompt = { ply: S.ply, wrong: S.wrong, hint: S.hint, note: S.note };
+    const current = S.expect && S.cur;
+    line.obs = (S.obs || []).filter((o) => o !== current).map(({ t0, ...observation }) => observation);
+    if (S.expect) line.prompt = { ply: S.ply, wrong: S.wrong, hint: S.hint, note: S.note, observation: current && { ...current, t0: null } };
     else if (S.savedPrompt) line.prompt = S.savedPrompt;
   }
   return {
@@ -5050,9 +5086,18 @@ function restoreLine(st) {
   const ln = S.line;
   Object.assign(S, { phase: st.phase, ply: st.ply, from: 0, lineMistakes: st.lm || 0, think: st.think || [], obs: [], cur: null, expect: null, wrong: 0, hint: false, hinted: !!st.hinted, note: null, coach: null, result: null, inter: false, waitContinue: false, lastOpp: null, teachArrow: false, trMiss: st.trMiss || [], trOk: st.trOk || [] });
   S.resumeFirst = true;
+  S.obs = st.obs || [];
   S.from = S.item.spot ? S.item.spot.ply : 0;
   S.afterMove = !!st.afterMove && pacedReview() && settings().reviewAuto === false;
   S.savedPrompt = st.prompt;
+  if (!S.savedPrompt) {
+    // Older checkpoints kept misses by ply, before they kept individual prompts.
+    const miss = S.trMiss.find((m) => m.ply === st.ply);
+    if (miss) {
+      const hint = !miss.w && !!st.hinted;
+      S.savedPrompt = { ply: st.ply, wrong: hint ? 0 : 1, hint };
+    }
+  }
   S.chess = new Chess(S.c.root.fen);
   for (let i = 0; i < st.ply; i++) S.chess.move(ln.nodes[i].san);
   const last = st.ply ? ln.nodes[st.ply - 1] : null;
@@ -5237,7 +5282,7 @@ function closeConfirm(choice) {
   CONFIRM_BACK = null;
   if (!c) return;
   if (c.kind === "restart-run") {
-    if (S && S.sid === c.sid) startSpeed(S.c, { go: true, order: S.initialOrder });
+    if (S && S.sid === c.sid && S.running) startSpeed(S.c, { go: true, order: S.initialOrder });
     return;
   }
   if (c.kind === "replace") {
@@ -5268,6 +5313,8 @@ function endSession(silent, opts = {}) {
   cancelAnimationFrame(S.clockRaf);
   S = null;
   delete document.body.dataset.kind;
+  const pauseCover = $("#pause-ov");
+  if (pauseCover) pauseCover.hidden = true;
   hideOverlay();
   clearCtx();
   clearFx();
@@ -5575,18 +5622,24 @@ function step() {
     return;
   }
   S.expect = node; S.wrong = 0; S.hint = false; S.altShown = false;
-  if (S.savedPrompt && S.savedPrompt.ply === S.ply) {
-    S.wrong = S.savedPrompt.wrong || 0; S.hint = !!S.savedPrompt.hint; S.note = S.savedPrompt.note;
+  const saved = S.savedPrompt && S.savedPrompt.ply === S.ply ? S.savedPrompt : null;
+  if (saved) {
+    S.wrong = saved.wrong || 0; S.hint = !!saved.hint; S.note = saved.note;
+    S.altShown = saved.note?.kind === "alt" || saved.note?.kind === "good";
   }
   S.savedPrompt = null;
   S.turnStart = performance.now();
   S.teachArrow = S.phase === "teach" && !S.known.has(node.id);
-  if (S.kind !== "speed") obsStart(node);
+  if (S.kind !== "speed") obsStart(node, saved?.observation);
   App.main.allow(S.chess);
-  App.main.arrows(S.wrong || S.hint ? [arrowFor(node, "fix")] : S.teachArrow ? [arrowFor(node, "gold")] : []);
+  const brush = S.wrong ? "fix" : S.hint || S.teachArrow ? "gold" : S.altShown ? "alt" : null;
+  App.main.arrows(brush ? [arrowFor(node, brush)] : []);
   renderPrompt();
   renderMoves();
-  if (S.blitz && S.phase === "review") startMoveClock();
+  if (S.blitz && S.phase === "review") {
+    if (!S.wrong && !S.hint) startMoveClock();
+    else $("#blitz-left").textContent = "Stopped";
+  }
   // a move you queued while the opponent was moving (a premove) plays right away
   if (App.main.hasPremove()) later(() => { if (S && S.expect === node) App.main.playPremove(); }, 0);
 }
@@ -5921,16 +5974,15 @@ function noteTrouble(ply, wrong) {
   S.trMiss.push({ ply, w: wrong });
 }
 const FIXED_AFTER = 3;   // clean plays in a row that fix a trouble spot
-function applyTrouble(card) {
-  if (!S || !card) return;
-  const miss = S.trMiss || [], ok = S.trOk || [];
-  if (!miss.length && !ok.some((ply) => card.tr && card.tr[ply])) return;
+function applyTrouble(card, miss, ok, at = Date.now()) {
+  if (!miss.length && !ok.some((ply) => card.tr && card.tr[ply])) return false;
   const tr = card.tr && typeof card.tr === "object" ? card.tr : {};
   const missed = new Set();
+  let fixed = false;
   for (const x of miss) {
     missed.add(x.ply);
     const r = tr[x.ply] || (tr[x.ply] = { m: 0, s: 0 });
-    r.m = (r.m || 0) + 1; r.s = 0; r.t = Date.now(); delete r.r;
+    r.m = (r.m || 0) + 1; r.s = 0; r.t = at; delete r.r;
     if (x.w) {
       r.w = r.w || {}; r.w[x.w] = (r.w[x.w] || 0) + 1;
       const keep = Object.entries(r.w).sort((a, b) => b[1] - a[1]).slice(0, 3);
@@ -5939,12 +5991,11 @@ function applyTrouble(card) {
   }
   for (const ply of ok) {
     const r = tr[ply];
-    if (r && !missed.has(ply) && !r.r) { r.s = (r.s || 0) + 1; if (r.s >= FIXED_AFTER) { r.r = Date.now(); trCelebrate = true; } }
+    if (r && !missed.has(ply) && !r.r) { r.s = (r.s || 0) + 1; if (r.s >= FIXED_AFTER) { r.r = at; fixed = true; } }
   }
   card.tr = tr;
-  S.trMiss = []; S.trOk = [];
+  return fixed;
 }
-let trCelebrate = false;
 // Every trouble spot in the openings you study: [{ c, ln, ply, node, m, w }], worst first. A spot needs 2 misses and is gone after 3 clean plays.
 function troubleSpots() {
   const out = [];
@@ -6006,8 +6057,13 @@ function troublePay(key) {
 function troubleRecord(key, rec) {
   const p = profile(), m = p.trp = p.trp || {}, r = m[key] || (m[key] = { n: 0, ok: 0, miss: 0 });
   r.n++; if (rec.firstTry) r.ok++; r.miss += rec.misses; r.last = Date.now();
-  const keys = Object.keys(m);
-  if (keys.length > 400) { keys.sort((a, b) => (m[a].last || 0) - (m[b].last || 0)); for (const k of keys.slice(0, keys.length - 400)) delete m[k]; }
+  trimSpotHistory(m);
+}
+function trimSpotHistory(history) {
+  const keys = Object.keys(history);
+  if (keys.length <= 400) return;
+  keys.sort((a, b) => (history[a].last || 0) - (history[b].last || 0) || a.localeCompare(b));
+  for (const key of keys.slice(0, keys.length - 400)) delete history[key];
 }
 // You played the move of a trouble spot: score this turn, decide whether it comes back, and show the result.
 function spotDone() {
@@ -6142,6 +6198,7 @@ function altMove(node, mv) {
   S.note = { kind: "alt", text: `That move is in your book too, but this line continues with ${mvLabel(node, true)}.` };
   Sound.play("tick");
   renderPrompt();
+  saveCheckpoint();
 }
 
 // You played a different move that the engine rates as good as the book move (or better): not a mistake. Undo it and
@@ -6161,6 +6218,7 @@ function goodAlt(node, mv, j) {
   const where = names ? ` It's the book move in your ${names}, but you're playing the ${S.c.name}, which plays ${book}.` : "";
   S.note = { kind: "good", text: `${tried} is a good move too${j.better ? ", and the engine rates it a little higher" : ""}${both}.${where} It isn't a mistake${where ? "" : `, but this line plays ${book}`}. Play ${book} to continue.` };
   renderPrompt();
+  saveCheckpoint();
 }
 
 // You played a move that is not in the line: undo it, flash red and show the right move.
@@ -6270,9 +6328,10 @@ function lineDone() {
   }
   const mistakes = S.lineMistakes, hinted = S.hinted, clean = mistakes === 0 && !hinted, key = lineKey(ln);
   const secs = (performance.now() - (S.t0 || performance.now())) / 1000;
-  if (item.mode !== "learn") { const cd = S.p.cards[ln.id]; if (cd) applyTrouble(cd); }   // trouble notes go on the card before it is rescheduled
+  const existing = S.p.cards[ln.id];
+  let fixed = item.mode !== "learn" && existing && applyTrouble(existing, S.trMiss, S.trOk);
   const d = lineDecision({ mode: item.mode, retry: !!item.retry, mistakes, hinted, tries: S.tries, card: S.p.cards[ln.id], critical: ln.critical, t, think: S.think, failed: S.fails[key] || 0 });
-  if (d.outcome === "learned") applyTrouble(d.card);
+  if (d.outcome === "learned") fixed = applyTrouble(d.card, S.trMiss, S.trOk);
   if (!clean) S.fails[key] = (S.fails[key] || 0) + 1;
   const again = d.outcome === "retry-learn";
   const row = { cid: S.c.id, lid: ln.id, grade: d.outcome === "defer-learn" ? "later" : d.grade, next: d.next, mode: item.mode, retry: !!item.retry, tries: S.tries, lv: d.lv, capped: !!d.capped };
@@ -6304,7 +6363,7 @@ function lineDone() {
   // the celebration is for learning: a new line, a line moving up a level, or a new rank
   const rank = lv && lv.to > lv.from ? checkRank() : null;
   const memo = !rank && lv && lv.to > lv.from ? checkMemorized(ln.course) : null;
-  if (trCelebrate) { trCelebrate = false; bump("fixed"); later(() => toast("Trouble spot fixed. You played it right 3 times in a row."), 900); }
+  if (fixed) { bump("fixed"); later(() => toast("Trouble spot fixed. You played it right 3 times in a row."), 900); }
   if (rank) celebrate({ kind: "rank", level: 5, title: rank.rank.name, sub: "New rank" });
   else if (memo) celebrate({ kind: "rank", level: 4, title: "Memorized", sub: memo.name });
   else if (lv && lv.from < 0) celebrate({ kind: "learned", level: 0, title: "Learned", sub: "Added to your reviews" });
@@ -6426,7 +6485,7 @@ function promptHTML() {
   } else {
     out.push(`<p class="prompt-k">Opponent</p><p class="prompt-move muted">Opponent's move...</p>`);
   }
-  if (S.note) out.push(`<p class="note note-${S.note.kind}">${esc(S.note.text)}</p>`);
+  if (S.note) out.push(`<p class="note note-${esc(S.note.kind)}">${esc(S.note.text)}</p>`);
   if (S.phase !== "teach") out.push(`<div class="tools"><button class="btn sm" data-act="hint" data-testid="act-hint" ${S.expect && !S.hint && !S.wrong ? "" : "disabled"}>Show move <kbd>H</kbd></button><span class="mist">${plural(S.lineMistakes, "mistake")}</span></div>`);
   return out.join("");
 }
@@ -6544,6 +6603,7 @@ function speedSwitchTo(alt) {
 
 function speedIntro() {
   const c = S.c;
+  S.runTrouble = [];
   Object.assign(S, { phase: "intro", mistakes: 0, splits: [], segs: [], mvAt: [], lineMiss: [], lastSplit: 0, running: false, line: null, ply: 0, from: 0, expect: null,
     score: 0, base: 0, moves: 0, streak: 0, maxCombo: 0, counts: { perfect: 0, great: 0, good: 0, slow: 0, miss: 0 }, graceNext: false });
   S.pb = bestRun(c);
@@ -6594,7 +6654,11 @@ function tickTimer() {
 
 // A line in the speed run is done: record the split.
 function speedLineDone() {
-  { const cd = cardOf(S.line); if (cd) { applyTrouble(cd); saveProg(S.c.id); } }
+  // Only a completed attempt commits its trouble observations, along with its score.
+  const card = cardOf(S.line);
+  if (card && (S.trMiss.length || S.trOk.some((ply) => card.tr?.[ply]))) {
+    S.runTrouble.push({ line: S.line.id, misses: S.trMiss, clean: S.trOk, at: Date.now() });
+  }
   const t = elapsed(), seg = t - S.lastSplit;
   S.lastSplit = t;
   S.splits.push(t); S.segs.push(seg); S.mvAt.push(S.moves); S.lineMiss.push(S.lineMistakes || 0);
@@ -6720,6 +6784,7 @@ function closeRunPlayback() {
 function finishSpeed() {
   if (S.phase === "done") return;
   S.running = false;
+  if (CONFIRM?.kind === "restart-run" && CONFIRM.sid === S.sid) closeConfirm(false);
   cancelAnimationFrame(S.raf);
   const c = S.c, p = S.p;
   const prevPB = S.pb;
@@ -6728,17 +6793,16 @@ function finishSpeed() {
   const rating = n ? score / maxScore(n) : 0;
   const run = { score, g: runGrade(rating), rating: Math.round(rating * 1000) / 1000, t: Math.round(S.splits[S.splits.length - 1]), m: S.mistakes, miss, n,
     combo: S.maxCombo, cnt: { ...S.counts }, at: now(), sig: runKey(c), splits: S.splits.map(Math.round), mv: S.mvAt.slice() };
-  p.runs.push(run);
   const gk = runKey(c);
-  p.runs = pruneRuns(p.runs);
+  const history = pruneRuns([...p.runs, run]);
   journalSession("speed_run", { runKey: run.sig, score: run.score, g: run.g, n, miss, t: run.t });
   const isPB = !prevPB || run.score > prevPB.score;
-  const ranked = p.runs.filter((r) => r.sig === gk).sort((a, b) => b.score - a.score);
+  const ranked = history.filter((r) => r.sig === gk).sort((a, b) => b.score - a.score);
   const xp = 20 + (isPB ? (prevPB ? 50 : 25) : 0) + ({ SS: 30, S: 20, A: 12, B: 6 }[run.g] || 0);
   S.phase = "done";
   S.summary = { run, prevPB, isPB, rank: ranked.indexOf(run) + 1, count: ranked.length, xp };
   // the run, its XP and its reps are saved together, once (the same ledger as a finished line)
-  const res = commitOp({ id: S.sid + ".run", cid: c.id, run: clone(run), xp, day: dayKey(now()), secs: Math.round(run.t / 1000), secsCap: 7200, reps: S.queue.length });
+  const res = commitOp({ id: S.sid + ".run", cid: c.id, run: clone(run), runTrouble: S.runTrouble, xp, day: dayKey(now()), secs: Math.round(run.t / 1000), secsCap: 7200, reps: S.queue.length });
   if (!res.dup) S.xp += xp;
   progressCheck();
   if (isPB) pushLeaderboard();
@@ -7024,18 +7088,32 @@ async function importProgress(file) {
   if (!file) return;
   try {
     const obj = JSON.parse(await file.text());
-    if (!obj || obj.app !== "book-run" || !obj.docs || typeof obj.docs !== "object") throw new Error("it isn't a Book Run progress file");
-    let n = 0;
+    const record = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+    if (!obj || obj.app !== "book-run" || !record(obj.docs)) throw new Error("it isn't a Book Run progress file");
+    if (obj.version != null && obj.version !== 1) throw new Error("unsupported progress file version");
+    const changes = [];
     for (const [k, v] of Object.entries(obj.docs)) {
-      if (!/^(profile|custom|mylib|course_[A-Za-z0-9_-]+)$/.test(k) || !v || typeof v !== "object") continue;
+      if (!/^(profile|custom|mylib|course_[A-Za-z0-9_-]+)$/.test(k)) continue;
+      if (!record(v)) throw new Error(`invalid saved document: ${k}`);
+      const course = k.startsWith("course_");
+      const maps = k === "profile" ? ["settings", "days", "secs", "trp", "trx"] : course ? ["cards", "golds"] : k === "mylib" ? ["deleted"] : [];
+      const lists = k === "profile" ? ["ops"] : course ? ["runs"] : k === "custom" ? ["list", "deleted"] : ["list"];
+      if (maps.some((f) => v[f] != null && !record(v[f])) || lists.some((f) => v[f] != null && !Array.isArray(v[f])) ||
+          (course && (Object.values(v.cards || {}).some((c) => !record(c)) || (v.runs || []).some((r) => !record(r)))) ||
+          ((k === "custom" || k === "mylib") && (v.list || []).some((i) => !record(i))) ||
+          (k === "profile" && (Object.values(v.trp || {}).some((r) => !record(r)) || (v.trx && !record(v.trx.k))))) {
+        throw new Error(`invalid saved document: ${k}`);
+      }
       const cur = Store.get(k);
-      const merged = mergeDoc(k, cur ? clone(cur) : null, clone(v));
+      changes.push({ k, cur, merged: mergeDoc(k, cur ? clone(cur) : null, v) });
+    }
+    // Finish reading and merging the file before applying any of its changes.
+    for (const { k, cur, merged } of changes) {
       if (cur) { for (const key of Object.keys(cur)) delete cur[key]; Object.assign(cur, merged); Store.put(k, cur); }
       else Store.put(k, merged);
-      n++;
     }
     applySettings(); loadCourses();
-    toast(`Imported ${plural(n, "saved item")}`);
+    toast(`Imported ${plural(changes.length, "saved item")}`);
     renderSettings(); refreshView();
   } catch (e) { toast(`Couldn't import: ${e.message}`); }
 }
@@ -8349,7 +8427,10 @@ document.addEventListener("click", (e) => {
     case "pause": pauseSession(); break;
     case "var-peek": if (S) { S.peek = true; renderVarChip(); } break;
     case "pause-resume": resumePause(); break;
-    case "pause-exit": exitSession(); break;
+    case "pause-exit": {
+      if (S?.paused && endSession()) toast("Session saved. Pick it up from Home.");
+      break;
+    }
     case "op-archive": {
       const c = findCourse(id); if (!c) break;
       const p = profile(); p.settings.archived = { ...(p.settings.archived || {}) };
