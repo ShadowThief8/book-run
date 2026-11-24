@@ -334,13 +334,17 @@ test('Save and exit from a paused course uncovers the board and preserves the ma
   assert.equal(await page.locator('#pause-ov').isVisible(), false);
   assert.equal(await page.locator('#confirm').isVisible(), false);
   const resume = action(page, 'resume');
-  assert.equal(await resume.evaluate((button) => {
+  const target = await resume.evaluate((button) => {
     const r = button.getBoundingClientRect();
-    const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
-    return document.activeElement === button && r.height >= 44 && button.contains(hit);
-  }), true, 'the focused Resume button is reachable between the fixed navigation bars');
-  await resume.tap();
-  await page.locator('#review-next').waitFor();
+    const x = r.x + r.width / 2, y = r.y + r.height / 2;
+    return { x, y, height: r.height, scale: visualViewport.scale, focused: document.activeElement === button,
+      onButton: button.contains(document.elementFromPoint(x, y)) };
+  });
+  assert.ok(target.focused && target.onButton && target.height >= 44, JSON.stringify(target));
+  await page.touchscreen.tap(target.x, target.y);
+  await page.waitForFunction(() => BookRun.S?.afterMove).catch((error) => {
+    throw new Error('Review did not resume after tapping ' + JSON.stringify(target), { cause: error });
+  });
   assert.equal(await page.evaluate(() => BookRun.S.chess.fen()), position);
   await page.locator('#review-next').tap();
   await waitMove(page);
