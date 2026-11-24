@@ -333,7 +333,13 @@ test('Save and exit from a paused course uncovers the board and preserves the ma
   await page.waitForFunction(() => !BookRun.S);
   assert.equal(await page.locator('#pause-ov').isVisible(), false);
   assert.equal(await page.locator('#confirm').isVisible(), false);
-  await action(page, 'resume').tap();
+  const resume = action(page, 'resume');
+  assert.equal(await resume.evaluate((button) => {
+    const r = button.getBoundingClientRect();
+    const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+    return document.activeElement === button && r.height >= 44 && button.contains(hit);
+  }), true, 'the focused Resume button is reachable between the fixed navigation bars');
+  await resume.tap();
   await page.locator('#review-next').waitFor();
   assert.equal(await page.evaluate(() => BookRun.S.chess.fen()), position);
   await page.locator('#review-next').tap();

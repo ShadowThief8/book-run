@@ -1286,8 +1286,9 @@ body[data-ui="v2"] .mv.pre { opacity: 1; font-style: italic; }
   body[data-kind] .board-frame { width: min(100%, calc(100svh - 120px)); }
 }
 @media (max-width: 560px), (pointer: coarse) {
+  button, .btn { touch-action: manipulation; }
   .sess-head { flex-wrap: wrap; }
-  .sess button, .review-controls label, .review-controls button, .run-playback button, .tr-practice button, .tr-rep { min-height: 44px; }
+  .sess button, .review-controls label, .review-controls button, .run-playback button, .tr-practice button, .tr-rep, .rb-act button, .pause-ov button { min-height: 44px; }
   .sess kbd, .review-controls kbd { display: none; }
 }
 .pause-ov { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; text-align: center; background: var(--hero); color: var(--hero-ink); border-radius: 6px; }
@@ -5327,6 +5328,13 @@ function endSession(silent, opts = {}) {
     $("#board-top").innerHTML = "";
     renderCourseSide();
     explorerShow();
+    if (kept) {
+      const resume = $("#side [data-act=resume]");
+      if (resume) {
+        resume.focus({ preventScroll: true });
+        if (matchMedia("(max-width: 960px)").matches) resume.scrollIntoView({ block: "center", inline: "nearest" });
+      }
+    }
   }
   return kept;
 }
