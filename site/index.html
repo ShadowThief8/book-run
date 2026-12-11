@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Book Run: stop forgetting your chess opening lines</title>
-<meta name="description" content="Book Run schedules your opening repertoire like flashcards. Ten minutes a day, no account, free to try. Import your own PGN or pick from the library.">
+<meta name="description" content="Book Run schedules your chess opening repertoire like flashcards. Ten minutes a day, no account, free and open source. Import your own PGN or pick from the library.">
 {{ROBOTS_META}}
+{{CANONICAL}}
 <link rel="stylesheet" href="/style.css">
 {{ANALYTICS_TAG}}
 </head>
@@ -19,10 +20,10 @@
     <h1>Stop forgetting your opening lines.</h1>
     <p class="sub">Book Run schedules your repertoire like flashcards and asks each line again right before you would forget it. Ten minutes a day. No account.</p>
     <div class="cta">
-      <a class="btn lime" href="/app/" {{CTA_ATTR_TRY}} data-testid="cta-hero">Try it free</a>
+      <a class="btn lime" href="/app/" {{CTA_ATTR_TRY}} data-testid="cta-hero">Start training</a>
       <a class="btn" href="#how">See how it works</a>
     </div>
-    <p class="fine">Free for 3 openings of your own. Pro is {{PRICE_MONTH}} a month or {{PRICE_YEAR}} a year.</p>
+    <p class="fine">Free and open source. No account, no ads, no limit on openings.</p>
   </div>
 </div>
 
@@ -51,19 +52,16 @@
     <li><div><strong>Watch the weak spots shrink.</strong> Your progress shows which lines are solid and which still slip.</div></li>
   </ol>
   <img class="shot" src="/img/drill.png" width="1200" height="750" alt="A review in progress: the board, the line being asked, and a box to type the next move">
-  <p class="mt"><a class="btn primary" href="/app/" {{CTA_ATTR_TRY}}>Try it free</a></p>
+  <p class="mt"><a class="btn primary" href="/app/" {{CTA_ATTR_TRY}}>Start training</a></p>
 </div></section>
 
 <section class="block"><div class="wrap">
-  <h2>Free to try, Pro when your repertoire grows</h2>
-  <div class="price">
-    <div class="card"><h3>Free</h3><p class="big">$0</p>
-      <ul class="tick"><li>The whole trainer: reviews, new lines, Learn, Blind variations, Trouble Spots, speed runs</li><li>3 openings of your own, plus the built-in examples</li><li>Export and import your progress</li></ul></div>
-    <div class="card pro"><h3>Pro</h3><p class="big">{{PRICE_MONTH}} <small>per month</small></p><p>or <strong>{{PRICE_YEAR}} per year</strong> as a founding member (first 100 members keep that price while subscribed).</p>
-      <ul class="tick"><li>Everything in Free</li><li>No limit on openings</li><li>Cancel any time; you keep everything you added</li></ul>
-      <p class="mt"><a class="btn primary" href="/app/" {{CTA_ATTR_TRY}}>Start free, upgrade inside the app</a></p></div>
+  <h2>Free, and open source</h2>
+  <div class="grid3">
+    <div class="card"><h3>Everything is free</h3><ul class="tick"><li>The whole trainer: reviews, new lines, Learn, Blind variations, Trouble Spots, speed runs</li><li>As many openings as you like</li><li>Export and import your progress</li></ul></div>
+    <div class="card"><h3>Open source</h3><p>Book Run is released under the GPL-3.0 license. Anyone can read the code, run their own copy or suggest improvements on <a href="{{SOURCE_URL}}">GitHub</a>.</p></div>
   </div>
-  <p class="note mt">Your progress is saved in your browser, not on our servers. Export a backup from Settings now and then, especially before clearing browser data or switching devices. Syncing across devices is not available yet.</p>
+  <p class="note mt">Your progress is saved in your browser, not on a server. Export a backup from Settings now and then, especially before clearing browser data or switching devices. Syncing across devices is not available yet.</p>
 </div></section>
 
 <section class="block flush"><div class="wrap">
@@ -75,23 +73,18 @@
 </div></section>
 
 <section class="block alt"><div class="wrap">
-  <h2>Why I built it</h2>
-  <p>{{FOUNDER_NOTE}}</p>
-</div></section>
-
-<section class="block"><div class="wrap">
   <h2>Questions</h2>
-  <details><summary>Where is my data?</summary><p>In your browser, on your device. Book Run has no accounts and does not upload your openings or progress. Use Export in Settings to keep a backup.</p></details>
+  <details><summary>Is it really free?</summary><p>Yes. Every feature is free, with no limit on openings, no ads and no account.</p></details>
+  <details><summary>Where is my data?</summary><p>In your browser, on your device. Book Run has no accounts and does not upload your openings or progress. Use Export progress in Settings to keep a backup.</p></details>
   <details><summary>Does it work on my phone?</summary><p>Yes, in your phone's browser. Progress does not sync between devices yet, so use one device for now or move your backup file across.</p></details>
-  <details><summary>What happens if I cancel Pro?</summary><p>You keep every opening and all your progress. You just cannot add new openings beyond the free number until you subscribe again or remove some.</p></details>
-  <details><summary>Is it really open source?</summary><p>Yes. Book Run is released under the GPL-3.0 license and the source code is public. You are paying for the hosted app, updates and support, not for secret code.</p></details>
-  <details><summary>Refunds?</summary><p>See the <a href="/refunds/">refund policy</a>.</p></details>
+  <details><summary>Is it really open source?</summary><p>Yes. Book Run is released under the GPL-3.0 license and the full source code is <a href="{{SOURCE_URL}}">on GitHub</a>.</p></details>
+  <details><summary>I found a bug or have an idea</summary><p>Please open an issue on GitHub. The <a href="/support/">support page</a> has the link and answers to common questions.</p></details>
 </div></section>
 </main>
 
 <footer class="foot"><div class="wrap">
-  <a href="/terms/">Terms</a><a href="/privacy/">Privacy</a><a href="/refunds/">Refunds</a><a href="/support/">Support</a><a href="{{SOURCE_URL}}">Source code (GPL-3.0)</a>
-  <p>Book Run is {{OWNER}}. Board by chessground (Lichess). Pieces by Colin M.L. Burnett. Opening names from the Lichess opening database (CC0).</p>
+  <a href="/app/">Open the trainer</a><a href="/privacy/">Privacy</a><a href="/support/">Support</a><a href="{{SOURCE_URL}}">Source code (GPL-3.0)</a>
+  <p>Book Run is free and open source software. Board by chessground (Lichess). Pieces by Colin M.L. Burnett. Opening names from the Lichess opening database (CC0).</p>
 </div></footer>
 </body>
 </html>

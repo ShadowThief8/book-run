@@ -1,4 +1,4 @@
-// Product screenshots for the landing page, taken from the real app (public build, new design) with a little practice behind it.
+// Product screenshots for the landing page, taken from the real app (hosted free build, new design) with a little practice behind it.
 //   node tools/launch/shots.js   -> site/img/today.png, site/img/drill.png
 const { spawnSync } = require('child_process');
 const path = require('path'), fs = require('fs');
@@ -7,7 +7,7 @@ const OUT = path.join(temp, 'dist');
 const images = path.resolve(process.argv[2] || path.join(__dirname, '../../site/img'));
 fs.mkdirSync(images, { recursive: true });
 process.on('exit', () => fs.rmSync(temp, { recursive: true, force: true }));
-const b = spawnSync('python3', [path.join(__dirname, '../../build.py')], { env: { ...process.env, PAYWALL: '1', UI_DEFAULT: 'v2', BUILD_OUT: OUT }, encoding: 'utf8' });
+const b = spawnSync('python3', [path.join(__dirname, '../../build.py')], { env: { ...process.env, HOSTED: '1', UI_DEFAULT: 'v2', BUILD_OUT: OUT }, encoding: 'utf8' });
 if (b.status) { console.log(b.stdout, b.stderr); process.exit(1); }
 process.env.BOOKRUN_DIST_DIR = OUT;
 const { open, ready, autoplay } = require('../../test/harness');

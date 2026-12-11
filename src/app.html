@@ -2833,17 +2833,17 @@ function addLibrary(oid, side) {
   if (!e) return null;
   side = side === "black" ? "black" : "white";
   const cid = libCid(oid, side), m = mylib();
-/*@@IF_PW@@*/
+/*@@IF_PAID@@*/
   if (!m.list.some((it) => it.cid === cid) && Pro.gate("library")) return null;
-/*@@END_PW@@*/
+/*@@END_PAID@@*/
   if (!m.list.some((it) => it.cid === cid)) m.list.push({ cid, oid, side, at: Date.now() });
   delete m.deleted[cid];
   Store.put("mylib", m);
   loadCourses();
   renderTopbar();
-/*@@IF_PW@@*/
+/*@@IF_PAID@@*/
   Pro.added();
-/*@@END_PW@@*/
+/*@@END_PAID@@*/
   return cid;
 }
 // Take an opening off your list. Your progress stays saved, so adding it again picks up where you left off.
@@ -2857,12 +2857,8 @@ function removeLibrary(cid) {
 }
 
 /*@@IF_PW@@*/
-/* ---------- Book Run Pro (public build only) ----------
-   Free: up to PRO_CFG.freeOpenings openings of your own (library openings plus pasted ones). Pro: no limit.
-   The only thing Pro decides is whether you can ADD another opening. Nothing is ever removed, hidden or locked, and the review
-   schedule never reads any of this. A license key (sold through Polar, the merchant of record) is checked with Polar straight from
-   the browser. The answer is kept on this device only (never exported, never synced), and Book Run keeps working offline for
-   GRACE days after the last good check. */
+/* ---------- hosted builds (the site): build settings, optional analytics, footer links ----------
+   PRO_CFG holds the build settings of a hosted build (HOSTED=1 for the free site, PAYWALL=1 for the old paid beta). */
 const PRO_CFG = /*@@PW_CFG@@*/ null;
 const DAY_MS = 86400000;
 // Cookie-free usage events. Does nothing unless the build names a provider; honors Do Not Track; never sends names, keys or moves.
@@ -2876,6 +2872,21 @@ function track(name, props) {
     else if (a.provider === "plausible" && typeof window.plausible === "function") window.plausible(name, { props: p });
   } catch {}
 }
+// The footer of a hosted build: the source code (the GPL's corresponding source), the site's pages and the build label.
+function siteFootHTML() {
+  const L = PRO_CFG.legal, links = [`<a href="${esc(PRO_CFG.source)}" target="_blank" rel="noopener noreferrer">Source code (GPL-3.0)</a>`];
+  /*@@IF_PAID@@*/links.push(`<a href="${esc(L)}terms/">Terms</a>`);/*@@END_PAID@@*/
+  links.push(`<a href="${esc(L)}privacy/">Privacy</a>`, `<a href="${esc(L)}support/">Support</a>`, esc(PRO_CFG.build));
+  return `<span>${links.join(" &middot; ")}</span>`;
+}
+/*@@END_PW@@*/
+/*@@IF_PAID@@*/
+/* ---------- Book Run Pro (PAYWALL=1 only; the free site has none of it) ----------
+   Free: up to PRO_CFG.freeOpenings openings of your own (library openings plus pasted ones). Pro: no limit.
+   The only thing Pro decides is whether you can ADD another opening. Nothing is ever removed, hidden or locked, and the review
+   schedule never reads any of this. A license key (sold through Polar, the merchant of record) is checked with Polar straight from
+   the browser. The answer is kept on this device only (never exported, never synced), and Book Run keeps working offline for
+   GRACE days after the last good check. */
 const Pro = {
   KEY: "bookrun.local.pro", SEEN: "bookrun.local.seen", GRACE: 14 * DAY_MS, RECHECK: 12 * 3600 * 1000,
   st: null, back: null, busy: false,
@@ -2937,7 +2948,6 @@ const Pro = {
     else body = `<p class="set-help" data-testid="pro-status">${s && s.status === "inactive" ? "Your Pro key is no longer active. Everything you added is still here; you just cannot add more past the free number. " : ""}Free: ${Math.min(n, cap)} of ${cap} openings of your own. Pro has no limit.</p><div class="set-actions"><button class="btn gold" data-pro="open" data-testid="pro-open">Get Pro or enter a key</button></div>`;
     return `<section class="set-sec" data-testid="pro-section"><h3>Book Run Pro</h3>${body}</section>`;
   },
-  footHTML() { return `<span><a href="${esc(PRO_CFG.source)}" target="_blank" rel="noopener noreferrer">Source code (GPL-3.0)</a> &middot; <a href="${esc(PRO_CFG.legal)}terms/">Terms</a> &middot; <a href="${esc(PRO_CFG.legal)}privacy/">Privacy</a> &middot; <a href="${esc(PRO_CFG.legal)}support/">Support</a> &middot; ${esc(PRO_CFG.build)}</span>`; },
   // The dialog: why you are here, the two plans, and a box for a key.
   open(reason) {
     this.reason = reason || "settings";
@@ -3017,7 +3027,7 @@ const Pro = {
     this.recheck().catch(() => {});
   },
 };
-/*@@END_PW@@*/
+/*@@END_PAID@@*/
 /* ---------- searching the library ---------- */
 // Lowercase, no accents, no apostrophes: "Réti" and "King's" match "reti" and "kings".
 const normText = (s) => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/['’`]/g, "");
@@ -3603,7 +3613,7 @@ function renderTopbar() {
 }
 // The footer line that says where progress is saved.
 function renderFooter() {
-  $("#foot").innerHTML = `<span>${Store.remote && Store.writable ? "Progress saves to your account and follows you across devices." : "Progress saves in this browser."}</span><span>Board by chessground (lichess.org). Pieces by Colin M.L. Burnett.</span>`/*@@IF_PW@@*/ + Pro.footHTML()/*@@END_PW@@*/;
+  $("#foot").innerHTML = `<span>${Store.remote && Store.writable ? "Progress saves to your account and follows you across devices." : "Progress saves in this browser."}</span><span>Board by chessground (lichess.org). Pieces by Colin M.L. Burnett.</span>`/*@@IF_PW@@*/ + siteFootHTML()/*@@END_PW@@*/;
 }
 
 // Remove the boards of the old screen before drawing a new one.
@@ -7018,8 +7028,10 @@ function renderSettings() {
       <div class="set-row"><label for="set-days">Pretend it's this many days later</label><input type="number" id="set-days" min="0" max="365" step="1" value="${DAY_OFFSET}"></div>
       <p class="set-help">For checking due counts and the daily new-line limit. While it is on, nothing is sent to the shared leaderboard. Put it back to 0 when you're done${DAY_OFFSET ? `. Right now it's ${new Date(now()).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })} as far as Book Run knows` : ""}.</p>
     </section>`;
-/*@@IF_PW@@*/
+/*@@IF_PAID@@*/
   $("#set-body").insertAdjacentHTML("afterbegin", Pro.settingsHTML());
+/*@@END_PAID@@*/
+/*@@IF_PW@@*/
   if (!PRO_CFG.shipRep) { const h = [...$("#set-body").querySelectorAll(".set-sec h3")].find((x) => /repertoire$/.test(x.textContent)); if (h) h.parentElement.remove(); }
 /*@@END_PW@@*/
 }
@@ -7381,9 +7393,9 @@ function thTick() {
 // The opening being edited, or null when the box is adding a new one.
 let IMPE = null;
 function openImport(editId) {
-/*@@IF_PW@@*/
+/*@@IF_PAID@@*/
   if (!editId && Pro.gate("import")) return;
-/*@@END_PW@@*/
+/*@@END_PAID@@*/
   const cst = Store.get("custom"), it = editId && cst && (cst.list || []).find((x) => x.id === editId);
   IMPE = it ? { id: it.id } : null;
   $("#modal").hidden = false;
@@ -7486,9 +7498,9 @@ function impCheck() { clearTimeout(impTimer); impTimer = setTimeout(impCheckNow,
 function saveImport() {
   if (!tryImport().ok) return;
   if (IMPE) { saveEdit(); return; }
-/*@@IF_PW@@*/
+/*@@IF_PAID@@*/
   if (Pro.gate("import")) return;
-/*@@END_PW@@*/
+/*@@END_PAID@@*/
   const d = readImport();
   const name = d.name || tagName(d.pgn) || "My opening";
   const cst = Store.get("custom") || { list: [], deleted: [] };
@@ -7503,9 +7515,9 @@ function saveImport() {
   loadCourses();
   closeModal();
   toast(`Added ${name}`);
-/*@@IF_PW@@*/
+/*@@IF_PAID@@*/
   Pro.added();
-/*@@END_PW@@*/
+/*@@END_PAID@@*/
   location.hash = id;
 }
 /* ---------- editing an opening you added: versions, undo, archived lines ---------- */
@@ -8642,9 +8654,9 @@ bootReady.then(async () => {
   // a browser with nothing saved yet waits a moment for your account's copy, so the welcome screen doesn't flash up for someone who has progress
   if (!Store.localKeys().length) await Promise.race([cloud, new Promise((r) => setTimeout(r, 1500))]);
   initUnlock();
-/*@@IF_PW@@*/
+/*@@IF_PAID@@*/
   Pro.init();
-/*@@END_PW@@*/
+/*@@END_PAID@@*/
   Journal.open();
   let recovered = 0;
   try { recovered = recoverCommits(); if (recovered) console.info("[bookrun] finished", recovered, "saved commit(s) from the last visit"); } catch (e) { console.warn("[bookrun] recovery failed", e && e.message); }
@@ -8681,7 +8693,7 @@ window.BookRun = { evidenceOf, courseEvidence, activityOf, evKind, EVD: { MIN_SA
   randomRunOrder, runBranches, pbClockAt, bookMoveTotals, fastestRun,
   // more internals for the baseline tests (read-only use; nothing in the app depends on them)
   levelInfo, gainXP, markActive, streak, dayStart, addDays, dayKey, courseStats, lineStatus, pruneRuns, prog, cardOf,
-  announce, hideUnlock, exitSession, unfinishedWork, myTotals, trophies, facts, MASTERY_RULES, isMasteredCard, isMemorized, Journal, exportJournal, parseJournal, importJournal, planKey, lineDecision, Checkpoint, Ledger, commitOp, recoverCommits, sessionSnapshot, hydrateSession, resumeSession, resumeInfo, saveCheckpoint, setFault: (f) => { FAULT = f; }, advanceMs, advanceMode, MAX_FAILED_PASSES, hasProgress, todaysPlanFresh: () => ({ due: buildItems("review", null).length, fresh: buildItems("new", null).length })/*@@IF_PW@@*/, Pro, track/*@@END_PW@@*/ };
+  announce, hideUnlock, exitSession, unfinishedWork, myTotals, trophies, facts, MASTERY_RULES, isMasteredCard, isMemorized, Journal, exportJournal, parseJournal, importJournal, planKey, lineDecision, Checkpoint, Ledger, commitOp, recoverCommits, sessionSnapshot, hydrateSession, resumeSession, resumeInfo, saveCheckpoint, setFault: (f) => { FAULT = f; }, advanceMs, advanceMode, MAX_FAILED_PASSES, hasProgress, todaysPlanFresh: () => ({ due: buildItems("review", null).length, fresh: buildItems("new", null).length })/*@@IF_PW@@*/, track/*@@END_PW@@*//*@@IF_PAID@@*/, Pro/*@@END_PAID@@*/ };
 </script>
 </body>
 </html>
