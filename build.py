@@ -23,9 +23,15 @@ problems = []
 def need(ok, msg):
     if not ok: problems.append(msg)
 
-# A paid-beta (public) build never reads the owner's personal repertoire: it is built from an empty stand-in, so nothing derived from it
+# Build kinds:
+#   (nothing)   the standalone app, byte for byte as before the hosted code existed
+#   HOSTED=1    the free public site (bookrunchess.com): self-hosted fonts, footer with the source link and build label, no payment code
+#   PAYWALL=1   the old paid beta: everything HOSTED=1 has, plus the Pro license and the free-tier limit
+# A hosted build never reads the owner's personal repertoire: it is built from an empty stand-in, so nothing derived from it
 # (chapter fingerprints, counts, engine positions) can end up in library.json or evals.json. SHIP_REPERTOIRE=1 turns this off.
-PUBLIC = os.environ.get('PAYWALL') == '1' and os.environ.get('SHIP_REPERTOIRE', '0') != '1'
+PAID = os.environ.get('PAYWALL') == '1'
+HOSTED = PAID or os.environ.get('HOSTED') == '1'
+PUBLIC = HOSTED and os.environ.get('SHIP_REPERTOIRE', '0') != '1'
 if PUBLIC:
     import tempfile
     _stub_dir = pathlib.Path(tempfile.mkdtemp(prefix='bookrun-stub-'))
@@ -48,33 +54,41 @@ tmp.mkdir()
 s = src.read_text()
 s = s.replace('/*@@CG_BASE@@*/', (vendor / 'chessground.base.css').read_text().strip())
 s = s.replace('/*@@CG_PIECES@@*/', (vendor / 'chessground.cburnett.css').read_text().strip())
-# --- paid-beta switches (everything between IF_PW and END_PW markers exists only in a PAYWALL=1 build) ---
-# The normal build strips every marked block, which leaves index.html byte for byte what it was before the paywall code was written.
-PW = os.environ.get('PAYWALL') == '1'
+# --- hosted-build switches: code between IF_PW and END_PW exists only in a hosted build (HOSTED=1 or PAYWALL=1), and code between
+# IF_PAID and END_PAID only in a PAYWALL=1 build. The normal build strips every marked block, which leaves index.html byte for byte
+# what it was before any of this was written.
+PW = HOSTED
 def pw_cfg():
     e = os.environ.get
     prov = e('ANALYTICS', 'none')
     need(prov in ('none', 'umami', 'plausible'), 'ANALYTICS must be none, umami or plausible')
-    return {
-        'freeOpenings': int(e('FREE_OPENINGS', '3')),
-        'api': e('PRO_API', 'https://api.polar.sh/v1/customer-portal'),
-        'org': e('PRO_ORG', ''),                          # the Polar organization id; empty until the account exists
-        'checkoutMonth': e('PRO_CHECKOUT_MONTH', ''),     # empty keeps the buy buttons disabled (no real payment possible)
-        'checkoutYear': e('PRO_CHECKOUT_YEAR', ''),
-        'portal': e('PRO_PORTAL', ''),
-        'monthPrice': e('PRO_PRICE_MONTH', '7'), 'yearPrice': e('PRO_PRICE_YEAR', '49'),
-        'source': e('SOURCE_URL', 'https://github.com/OWNER/book-run'),
+    cfg = {
+        'source': e('SOURCE_URL', 'https://github.com/ShadowThief8/book-run'),
         'legal': e('LEGAL_BASE', '../'),
         'build': e('BUILD_LABEL', 'beta'),
         'shipRep': e('SHIP_REPERTOIRE', '0') == '1',      # the owner's personal repertoire file is not part of a public build unless asked for
         'analytics': {'provider': prov, 'src': e('ANALYTICS_SRC', ''), 'id': e('ANALYTICS_ID', '')},
+        'paid': PAID,
     }
+    if PAID:                                              # the free site carries no payment settings at all
+        cfg.update({
+            'freeOpenings': int(e('FREE_OPENINGS', '3')),
+            'api': e('PRO_API', 'https://api.polar.sh/v1/customer-portal'),
+            'org': e('PRO_ORG', ''),                          # the Polar organization id; empty until the account exists
+            'checkoutMonth': e('PRO_CHECKOUT_MONTH', ''),     # empty keeps the buy buttons disabled (no real payment possible)
+            'checkoutYear': e('PRO_CHECKOUT_YEAR', ''),
+            'portal': e('PRO_PORTAL', ''),
+            'monthPrice': e('PRO_PRICE_MONTH', '7'), 'yearPrice': e('PRO_PRICE_YEAR', '49'),
+        })
+    return cfg
+def marked(text, tag, on):
+    block = re.compile(r'^/\*@@IF_%s@@\*/\n(.*?)(?:^/\*@@ELSE_%s@@\*/\n(.*?))?^/\*@@END_%s@@\*/\n' % (tag, tag, tag), re.S | re.M)
+    inline = re.compile(r'/\*@@IF_%s@@\*/(.*?)(?:/\*@@ELSE_%s@@\*/(.*?))?/\*@@END_%s@@\*/' % (tag, tag, tag), re.S)
+    pick = lambda m: (m.group(1) if on else (m.group(2) or ''))
+    return inline.sub(pick, block.sub(pick, text))
 def pw_apply(text):
-    block = re.compile(r'^/\*@@IF_PW@@\*/\n(.*?)(?:^/\*@@ELSE_PW@@\*/\n(.*?))?^/\*@@END_PW@@\*/\n', re.S | re.M)
-    inline = re.compile(r'/\*@@IF_PW@@\*/(.*?)(?:/\*@@ELSE_PW@@\*/(.*?))?/\*@@END_PW@@\*/', re.S)
-    pick = lambda m: (m.group(1) if PW else (m.group(2) or ''))
-    text = block.sub(pick, text)
-    text = inline.sub(pick, text)
+    text = marked(text, 'PW', PW)          # hosted blocks first: a paid block may sit inside one
+    text = marked(text, 'PAID', PAID)
     if PW:
         need(text.count('/*@@PW_CFG@@*/ null') == 1, 'paywall config slot not found')
         text = text.replace('/*@@PW_CFG@@*/ null', json.dumps(pw_cfg(), sort_keys=True))
@@ -86,7 +100,7 @@ need(ui_default in ('v1', 'v2'), 'UI_DEFAULT must be v1 or v2')
 need('const UI_DEFAULT = "v1";' in s, 'UI_DEFAULT line not found')
 s = s.replace('const UI_DEFAULT = "v1";', 'const UI_DEFAULT = "%s";' % ui_default)
 need('@@' not in s, 'unreplaced @@ placeholder in index.html')
-need('IF_PW' not in s and 'END_PW' not in s, 'unprocessed paywall marker in index.html')
+need(not any(m in s for m in ('IF_PW', 'END_PW', 'IF_PAID', 'END_PAID')), 'unprocessed build marker in index.html')
 (tmp / 'index.html').write_text(s)
 shutil.copy(root / 'src/openings.js', tmp / 'openings.js')
 for f in cfg['vendor_files']:
@@ -146,6 +160,9 @@ manifest = {
     'files': {str(p.relative_to(tmp)): {'bytes': p.stat().st_size, 'sha256': sha(p)} for p in files},
 }
 if PW:
+    manifest['dependencies'] = dict(manifest['dependencies'], fonts={'source': 'served from this site (fonts/, SIL Open Font License)'})
+    manifest['hosted_build'] = {'paid': PAID, 'repertoire_shipped': pw_cfg()['shipRep'], 'analytics': pw_cfg()['analytics']['provider'], 'source': pw_cfg()['source']}
+if PAID:
     c = pw_cfg()
     manifest['paywall_build'] = {'free_openings': c['freeOpenings'], 'api': c['api'], 'checkout_configured': bool(c['checkoutMonth'] and c['checkoutYear']),
                                  'org_configured': bool(c['org']), 'repertoire_shipped': c['shipRep'], 'analytics': c['analytics']['provider']}

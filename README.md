@@ -3,40 +3,62 @@
 A spaced-repetition trainer for chess openings. It runs entirely in the browser: your openings and progress stay on your device,
 and the app has no account system and no server of its own.
 
-Book Run is free software under the GNU General Public License, version 3 or later (see `LICENSE` and `NOTICE`). The hosted
-version is a paid convenience (a Pro license key lifts the free-tier limit on openings); you can build and run your own copy from
-this repository at no cost.
+Book Run is free software under the GNU General Public License, version 3 or later (see `LICENSE` and `NOTICE`). Use it for free
+at [bookrunchess.com](https://bookrunchess.com), or build and run your own copy from this repository. There is no paid version.
 
 ## Build it
 
 Requirements: Python 3 and Node.js 18 or newer. There are no packages to install.
 
-    PAYWALL=1 python3 build.py        # writes the static site to dist/
+    python3 build.py                  # writes the trainer to dist/
     python3 -m http.server -d dist    # then open http://localhost:8000
 
-`dist/` is plain static files (HTML, JSON, fonts, two vendored libraries); any static web host serves it.
+`dist/` is plain static files (HTML, JSON, two vendored libraries); any static web host serves it.
 `dist/manifest.json` lists the SHA-256 of every output file, so two builds from the same commit can be compared.
 
-Without `PAYWALL=1` the build has no opening limit and no payment code at all.
+`HOSTED=1 python3 build.py` makes the version that runs on the website: the fonts are served from the site instead of Google
+Fonts, and the footer links to this repository and shows the build's git commit (`BUILD_LABEL`).
 
 ### Settings (environment variables)
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `PAYWALL` | off | `1` builds the free tier with a Pro license-key option |
-| `FREE_OPENINGS` | 3 | free-tier opening limit |
-| `PRO_ORG`, `PRO_CHECKOUT_MONTH`, `PRO_CHECKOUT_YEAR`, `PRO_PORTAL` | empty | your Polar organization id and checkout/portal links; the buy buttons stay disabled until set |
-| `PRO_API` | Polar customer-portal API | where license keys are validated |
-| `SOURCE_URL` | empty | link to this repository, shown in the app footer |
+| `HOSTED` | off | `1` builds the website version (self-hosted fonts, footer with the source link and build label) |
+| `UI_DEFAULT` | `v1` | the design new visitors start with (`v1` or `v2`); the website uses `v2` |
+| `SOURCE_URL` | this GitHub repository | source link in the website footer and landing page |
+| `BUILD_LABEL` | `beta` | build label in the website footer; the site build sets it to the git commit |
 | `ANALYTICS` | `none` | `umami` or `plausible` (with `ANALYTICS_SRC`, `ANALYTICS_ID`); cookie-free and off unless set |
 | `BUILD_OUT` | `dist` | output folder |
 
-### The landing page and legal pages
+The old paid beta (`PAYWALL=1`, a Pro license key through Polar) is still in the code but is not used: the website is free.
 
-    python3 tools/launch/build-site.py        # writes site-dist/ (app in site-dist/app/, noindex draft)
+### The website
 
-`site/` holds drafts with `{{PLACEHOLDERS}}` (owner, support email, governing law and so on). `LAUNCH=1` makes the build indexable
-and refuses to run while any placeholder is unfilled. The legal pages are drafts and need review before real use.
+    python3 tools/launch/build-site.py             # writes site-dist/ (app in site-dist/app/), a noindex draft
+    LAUNCH=1 python3 tools/launch/build-site.py    # the indexable version
+
+`site/` holds the landing page, privacy and support pages. The site build adds the trainer as a hosted build, security headers
+(`_headers`, with a hash-based content security policy), `_redirects` and `robots.txt`. Cloudflare Pages runs the `LAUNCH=1`
+command on every push to `main` and serves `site-dist/` at bookrunchess.com.
+
+## Run the browser tests
+
+The build uses Python and Node alone. The browser checks also use Playwright and Chromium.
+From the repository root, run
+
+    npm install --no-save --package-lock=false playwright@1.57.0
+    npx playwright install chromium
+    python3 build.py
+    node --test test/training.test.js
+    python3 tools/launch/build-site.py
+    BOOKRUN_DIST_DIR=site-dist/app node --test test/training.test.js
+    node tools/launch/csp-check.js
+
+The training tests use fresh browser profiles and local build files. They exercise speedruns, touch input,
+continuous Trouble Spots, review pacing, pause and resume, and backup restoration. Set `CHROME_PATH` to a local
+Chrome executable to use an installed browser. GitHub Actions runs these checks on pull requests against the
+standalone trainer and the site. The site check loads every page with its generated headers and fails on any
+policy violation, any request to another host, or any payment code.
 
 ## What is in here
 
@@ -47,12 +69,12 @@ and refuses to run while any placeholder is unfilled. The legal pages are drafts
 | `inputs/lichess-openings/` | opening names from the Lichess dataset (CC0) |
 | `inputs/evals/` | engine evaluations (Stockfish 17.1, depth 14) for the positions in the opening library |
 | `tools/` | build steps run by `build.py`; `tools/deepen.mjs` and `tools/uci.mjs` can regenerate engine data with a local `stockfish` |
-| `site/`, `tools/launch/` | landing page, legal drafts and the site build |
+| `site/`, `tools/launch/` | the website's pages and the site build |
 
 ## Privacy
 
-The app sends nothing anywhere except, for Pro users, a license-key check to the license provider. Progress is stored in the browser
-(localStorage and IndexedDB). Optional analytics are cookie-free and honor Do Not Track.
+The app sends nothing anywhere. Progress is stored in the browser (localStorage and IndexedDB). The website has no analytics; the
+optional analytics setting is off unless a build turns it on, and is cookie-free and honors Do Not Track.
 
 ## Licenses
 
