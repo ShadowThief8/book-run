@@ -38,7 +38,7 @@ const timeMachine = `(() => { const D = Date; const off = () => Number(localStor
   // a drill in progress: start a review and stop part way through the first line
   await page.evaluate(() => { location.hash = 'reviews'; }); await page.waitForFunction(() => window.BookRun.S && window.BookRun.S.expect, null, { timeout: 8000 }).catch(() => {});
   await autoplay(page, (s) => s && s.ply >= 5, { maxSteps: 40 });
-  await page.waitForTimeout(4500);   // let the variation name fade from the board
+  await page.waitForTimeout(800);
   await page.screenshot({ path: path.join(images, 'drill.png') });
   console.log('drill.png');
   await browser.close();

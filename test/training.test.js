@@ -448,3 +448,49 @@ test('a repertoire file loaded in Settings travels with the progress backup', as
   await restored.waitForFunction(() => /Couldn't import/.test(document.body.innerText));
   assert.equal(await restored.evaluate(() => JSON.stringify(BookRun.prog('fixture-rep').cards)), before);
 });
+
+test('the variation name never covers the board, and in a review it waits until it is needed', async (t) => {
+  const errors = [];
+  const { browser, page } = await open({ width: 1200, height: 900 });
+  page.on('pageerror', (e) => errors.push(e.message));
+  t.after(async () => { await browser.close(); assert.deepEqual(errors, []); });
+  await page.goto(origin + '/index.html?ui=v2');
+  await ready(page);
+  // White chooses between 2.Nf3 and 2.Bc4, so after 1.e4 e5 the line's name is what tells you which one this review wants
+  await page.evaluate(() => {
+    const B = BookRun;
+    B.Store.put('custom', { list: [{ id: 'choice-fixture', name: 'Choice fixture', side: 'white', pgn: '1. e4 e5 2. Nf3 (2. Bc4 Nf6) 2... Nc6 3. Bb5' }], deleted: [] });
+    B.loadCourses();
+    const c = B.COURSES.find((x) => x.id === 'choice-fixture'), p = B.prog('choice-fixture');
+    for (const line of c.lines) p.cards[line.id] = B.newCard(Date.now() - 4 * 864e5);
+    B.Store.put('course_choice-fixture', p);
+    B.setSetting('advance', 'off');
+  });
+  await page.reload();
+  await ready(page);
+  await navigate(page, 'reviews');
+  await waitMove(page);
+  const name = await page.evaluate(() => BookRun.S.line.name);
+  const side = () => page.locator('#side').innerText();
+  // nothing over the board; the header and the title name the opening, and the variation is held back
+  assert.equal(await page.locator('#var-label').count(), 0);
+  assert.match(await page.locator('#board-ctx').innerText(), /choice fixture/i);
+  assert.equal(await page.locator('.line-name').innerText().then((x) => x.split('\n')[0].trim()), 'Choice fixture');
+  assert.equal(await page.getByTestId('var-chip').count(), 0);
+  assert.ok(!(await side()).includes(name));
+  assert.equal(await page.getByTestId('var-cue').count(), 0);
+  // V shows it on request, and again hides it
+  await page.keyboard.press('v');
+  assert.equal(await page.getByTestId('var-chip').innerText(), name);
+  await page.keyboard.press('v');
+  assert.equal(await page.getByTestId('var-chip').count(), 0);
+  // after 1.e4 e5 your book has two moves: the move box names the line
+  await autoplay(page, (s) => s && s.ply >= 2 && !!s.move);
+  await page.getByTestId('var-cue').waitFor();
+  assert.ok((await page.getByTestId('var-cue').innerText()).includes(name));
+  assert.equal(await page.getByTestId('var-chip').innerText(), name);
+  // once the line is done its name is shown with the result
+  await autoplay(page, (s) => s && s.advance && s.phase !== 'teach' && !s.move && !!(s.ply >= 3));
+  await page.waitForFunction(() => !!BookRun.S.result);
+  assert.ok((await page.getByTestId('line-done').innerText()).includes(name));
+});

@@ -269,10 +269,9 @@ main { max-width: 1320px; margin: 0 auto; padding: clamp(16px, 3vw, 32px); }
 .board-ctx { width: min(100%, calc(100vh - 170px)); min-width: 260px; margin-inline: auto; }
 .board-ctx:empty { display: none; }
 .ctx { display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; min-width: 0; }
-.ctx.new { animation: ctxin 1s ease both; }
-.ctx.switch { animation-name: ctxswitch; }
-@keyframes ctxin { from { background: rgba(var(--gold-rgb), 0.1); } to { background: var(--panel); } }
-@keyframes ctxswitch { 0% { background: rgba(var(--gold-rgb), 0.28); border-color: var(--gold); transform: scale(1.015); } 100% { background: var(--panel); border-color: var(--line); transform: none; } }
+.ctx.switch { animation: ctxswitch 1.2s ease both; }
+@keyframes ctxswitch { 0% { background: rgba(var(--gold-rgb), 0.22); border-color: var(--gold); } 100% { background: var(--panel); border-color: var(--line); } }
+@media (prefers-reduced-motion: reduce) { .ctx.switch { animation: none; } }
 .ctx-side { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid #6b7a82; }
 .ctx-side.w { background: #f4efe3; }
 .ctx-side.b { background: #1b2226; }
@@ -1224,12 +1223,10 @@ body[data-ui="v2"] .modes2-more > .mode { min-height: 56px; }
 
 
 /* ---------- the new design (v2): variations ---------- */
-/* the name over the middle of the board: dark panel, light text in both themes; it never takes a click or a drag */
-body[data-ui="v2"] .var-label { position: absolute; left: 50%; top: 50%; z-index: 25; transform: translate(-50%, -50%) scale(0.97); max-width: 82%; padding: 12px 22px; border-radius: 12px; text-align: center; pointer-events: none; opacity: 0; background: rgba(15, 40, 34, 0.94); color: #f4f8ee; box-shadow: 0 10px 34px -10px rgba(0, 0, 0, 0.6); transition: opacity 0.55s ease, transform 0.55s ease; }
-body[data-ui="v2"] .var-label.show { opacity: 1; transform: translate(-50%, -50%) scale(1); transition: opacity 0.18s ease, transform 0.18s ease; }
-body[data-ui="v2"] .var-label small { display: block; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #cfe0d3; margin-bottom: 3px; }
-body[data-ui="v2"] .var-label b { display: block; font-family: var(--font-display); font-weight: 800; font-size: clamp(20px, 4.2vw, 30px); line-height: 1.12; letter-spacing: 0.01em; }
-@media (prefers-reduced-motion: reduce) { body[data-ui="v2"] .var-label, body[data-ui="v2"] .var-label.show { transition: none; transform: translate(-50%, -50%); } }
+/* nothing is ever drawn over the board: the variation's name lives in the header above it, and in the move box where it is needed */
+body[data-ui="v2"] .var-cue { margin: 8px 0 0; padding: 8px 12px; border-radius: 10px; background: rgba(var(--gold-rgb), 0.12); border: 1px solid rgba(var(--gold-rgb), 0.45); color: var(--chalk); font-size: 14px; }
+body[data-ui="v2"] .var-cue b, body[data-ui="v2"] .line-done b { font-weight: 800; }
+body[data-ui="v2"] .line-done { margin: 8px 0 0; color: var(--chalk-2); font-size: 14px; }
 body[data-ui="v2"] .ctx-line .var-chip { display: inline; padding: 0; border: 0; background: none; font-size: inherit; color: inherit; }
 body[data-ui="v2"] .ctx-line .var-chip span { font-size: inherit; color: var(--chalk-2); }
 body[data-ui="v2"] .ctx-line .var-peek { margin-top: 2px; }
@@ -4441,7 +4438,7 @@ function showCourse(c) {
       <div class="board-col">
         <div class="board-ctx" id="board-ctx"></div>
         <div class="board-top" id="board-top"></div>
-        <div class="board-frame"><div id="main-board"></div><div class="board-overlay" id="board-overlay" data-act="continue" data-testid="act-continue" hidden></div><div class="pause-ov" id="pause-ov" role="dialog" aria-label="Paused" hidden><div><p>Paused</p><button class="btn gold" data-act="pause-resume" data-testid="act-pause-resume">Resume <kbd>P</kbd></button><button class="btn" data-act="pause-exit" data-testid="act-pause-exit">Save and exit</button></div></div><div class="var-label" id="var-label" aria-hidden="true"></div><div class="board-fx" id="board-fx" aria-hidden="true"></div></div>
+        <div class="board-frame"><div id="main-board"></div><div class="board-overlay" id="board-overlay" data-act="continue" data-testid="act-continue" hidden></div><div class="pause-ov" id="pause-ov" role="dialog" aria-label="Paused" hidden><div><p>Paused</p><button class="btn gold" data-act="pause-resume" data-testid="act-pause-resume">Resume <kbd>P</kbd></button><button class="btn" data-act="pause-exit" data-testid="act-pause-exit">Save and exit</button></div></div><div class="board-fx" id="board-fx" aria-hidden="true"></div></div>
         <div id="board-under"></div>
       </div>
       <div id="side"></div>
@@ -5220,7 +5217,7 @@ function showSessionView() {
       <div class="board-col">
         <div class="board-ctx" id="board-ctx"></div>
         <div class="board-top" id="board-top"></div>
-        <div class="board-frame"><div id="main-board"></div><div class="board-overlay" id="board-overlay" data-act="continue" data-testid="act-continue" hidden></div><div class="pause-ov" id="pause-ov" role="dialog" aria-label="Paused" hidden><div><p>Paused</p><button class="btn gold" data-act="pause-resume" data-testid="act-pause-resume">Resume <kbd>P</kbd></button><button class="btn" data-act="pause-exit" data-testid="act-pause-exit">Save and exit</button></div></div><div class="var-label" id="var-label" aria-hidden="true"></div><div class="board-fx" id="board-fx" aria-hidden="true"></div></div>
+        <div class="board-frame"><div id="main-board"></div><div class="board-overlay" id="board-overlay" data-act="continue" data-testid="act-continue" hidden></div><div class="pause-ov" id="pause-ov" role="dialog" aria-label="Paused" hidden><div><p>Paused</p><button class="btn gold" data-act="pause-resume" data-testid="act-pause-resume">Resume <kbd>P</kbd></button><button class="btn" data-act="pause-exit" data-testid="act-pause-exit">Save and exit</button></div></div><div class="board-fx" id="board-fx" aria-hidden="true"></div></div>
         <div id="board-under"></div>
       </div>
       <div id="side"></div>
@@ -5357,7 +5354,6 @@ function endSession(silent, opts = {}) {
 // Variation names setting (and stays hidden in a blind pass until a move has told the variations apart).
 function ctxLineHTML() {
   if (uiMode() !== "v2") return esc(S.line.name);
-  if (!isAmbiguous(S.line) && !(S.item && S.item.blind)) return esc(S.line.name);
   return varChipHTML();
 }
 function ctxHTML() {
@@ -5379,7 +5375,7 @@ function renderCtx() {
   el.innerHTML = ctxHTML();
   if (App.main) App.main.rebound();
   const box = el.firstElementChild;
-  if (box) { box.classList.add("new"); box.classList.toggle("switch", !!el.dataset.last && el.dataset.last !== S.line.course.id); el.dataset.last = S.line.course.id; }
+  if (box) { if (el.dataset.last && el.dataset.last !== S.line.course.id) box.classList.add("switch"); el.dataset.last = S.line.course.id; }
   else delete el.dataset.last;
 }
 function clearCtx() { const el = $("#board-ctx"); if (el) { el.innerHTML = ""; delete el.dataset.key; delete el.dataset.last; } if (App.main) App.main.rebound(); }
@@ -5622,7 +5618,6 @@ function startLine(phase, from = 0) {
   App.main.arrows([]);
   S.peek = false; S.chosenNote = null; S.transposed = false; S.spotWhy = null; S.afterMove = false;
   renderSession();
-  if (phase !== "speed") showVarLabel();
   if (phase === "speed") step(); else later(step, 260);
 }
 
@@ -5801,39 +5796,33 @@ function courseMoveIndex(c) {
   (function walk(n) { for (const ch of n.children) { if (ch.color === c.userColor) { const k = fenKey(ch.fen), l = m.get(k) || []; l.push(ch); m.set(k, l); } walk(ch); } })(c.root);
   return (c.moveIdx = m);
 }
-function varLabels() { const v = settings().varLabels; return v === "always" || v === "brief" || v === "off" ? v : "auto"; }
+// Variation names: Auto (the default) or Always. ("Brief" and "Off" from older versions read as Auto.)
+function varLabels() { return settings().varLabels === "always" ? "always" : "auto"; }
+// Does this line's name matter right now? Only where your book has more than one move for you, so the name says which one this line wants.
+function nameNeeded() {
+  const n = S && S.expect;
+  return !!(n && n.parent && S.c && n.color === S.c.userColor && userChoice(n.parent, S.c) && !(S.item && S.item.blind && S.phase !== "teach"));
+}
+// Is the line's name on screen? While you learn a line, after you finish it, and when you ask (V), yes. In a review it is held back
+// until it is needed: many names are the line's own moves, so showing them earlier would give the answers away. Always: the whole time.
+function lineNameShown() {
+  if (!S || !S.line) return false;
+  if (varLabels() === "always" || S.peek || S.result) return true;
+  if ((S.item && S.item.mode === "learn") || S.phase === "teach") return true;
+  return nameNeeded();
+}
+// The side panel's title shows the line's name only where that can't give anything away; otherwise it names the opening.
+const titleNamesLine = () => !!(S && S.item && (varLabels() === "always" || S.item.mode === "learn"));
 function varStyle() { return settings().varStyle === "blind" ? "blind" : "guided"; }
 const reducedMotion = () => { try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return false; } };
-// The name over the middle of the board, then gone. It never takes clicks (pointer-events: none) and is also read out.
-function showVarLabel() {
-  const el = $("#var-label");
-  if (!el || !S || !S.line || uiMode() !== "v2" || S.kind === "speed" || (S.item && S.item.spot)) return;   // (a trouble spot is one position: no name over every one)
-  clearTimeout(S.vlT);
-  el.classList.remove("show");
-  const blind = !!(S.item && S.item.blind && S.phase !== "teach");
-  let big = "", small = "";
-  if (blind) { big = steersFirst(S.line) === "you" ? "Your choice" : "Blind variation"; small = steersFirst(S.line) === "you" ? "Any move from your book is right" : "Their reply shows which one"; }
-  else if (varLabels() !== "off" && isAmbiguous(S.line)) { big = S.line.name; small = "Variation"; }
-  if (!big) { el.innerHTML = ""; return; }
-  el.innerHTML = `<small>${esc(small)}</small><b>${esc(big)}</b>`;
-  void el.offsetWidth;
-  el.classList.add("show");
-  srSay(blind ? (steersFirst(S.line) === "you" ? "Blind variation practice. Choose any move from your book." : "Blind variation practice. The reply shows which variation it is.") : `Variation: ${big}`);
-  S.vlT = setTimeout(() => { const e2 = $("#var-label"); if (e2) e2.classList.remove("show"); }, reducedMotion() ? 3000 : 2300);
-}
-// The small label that stays beside the board. Auto: shown while a line is being learned, then it fades out as the line is mastered
-// (V brings it back). Always: always. Brief or Off: never. A blind pass shows no name until the line is done.
+// The variation line of the header above the board: the line's name when it is shown (see lineNameShown), otherwise a quiet
+// "Show variation" button (V). A blind pass shows no name until the line is done.
 function varChipHTML() {
   if (uiMode() !== "v2" || !S || !S.line || S.kind === "speed" || S.phase === "summary") return "";
   const blind = !!(S.item && S.item.blind && S.phase !== "teach");
   if (blind && blindHidden()) return `<span class="var-chip blind" data-testid="var-chip"><b>Blind variation</b> <span>${steersFirst(S.line) === "you" ? "your move picks the line" : "their reply picks the line"}</span></span>`;
-  if (!isAmbiguous(S.line)) return "";
-  const m = varLabels();
-  if (m === "off") return "";
-  const cd = cardOf(S.line);
-  const show = blind || S.peek || m === "always" || (m === "auto" && (S.item.mode === "learn" || levelOf(cd) < MASTERED_LEVEL));
-  if (show) return `<span class="var-chip" data-testid="var-chip"><b>${esc(S.line.name)}</b></span>`;
-  return m === "auto" ? `<button class="var-peek" data-act="var-peek" data-testid="var-peek">Show variation name <kbd>V</kbd></button>` : "";
+  if (lineNameShown()) return `<span class="var-chip" data-testid="var-chip"><b>${esc(S.line.name)}</b></span>`;
+  return `<button class="var-peek" data-act="var-peek" data-testid="var-peek">Show variation <kbd>V</kbd></button>`;
 }
 function renderVarChip() {
   const el = $("#ctx-line"); if (el && S && S.line && uiMode() === "v2") el.innerHTML = ctxLineHTML();
@@ -6456,7 +6445,8 @@ function trainHTML() {
   const steps = it.mode === "learn" && !it.retry
     ? `<ol class="steps"><li class="${S.phase === "teach" ? "on" : "done"}">Watch and play</li><li class="${S.phase === "recall" ? "on" : ""}">From memory${S.tries > 1 ? ` (try ${S.tries})` : ""}</li></ol>`
     : "";
-  const where = S.multi || it.mode === "practice" ? `<p class="line-ch">${S.multi ? esc(S.c.name) : ""}${S.multi && it.mode === "practice" ? " · " : ""}${it.mode === "practice" ? "practice, schedule untouched" : ""}</p>` : "";
+  const named = uiMode() !== "v2" || titleNamesLine(), multi = S.multi && named;
+  const where = multi || it.mode === "practice" ? `<p class="line-ch">${multi ? esc(S.c.name) : ""}${multi && it.mode === "practice" ? " · " : ""}${it.mode === "practice" ? "practice, schedule untouched" : ""}</p>` : "";
   if (it.spot) {
     const node = ln.nodes[it.spot.ply], cd = cardOf(ln), tr = cd && cd.tr && cd.tr[it.spot.ply], rec = S.trs && S.trs.recs[troubleKey(S.c, ln, it.spot.ply)];
     const wrong = tr && tr.w ? sanOf(node.parent.fen, Object.entries(tr.w).sort((a, b) => b[1] - a[1])[0][0]) : "";
@@ -6465,7 +6455,7 @@ function trainHTML() {
       <div class="prompt" id="prompt" aria-live="polite">${promptHTML()}</div>`;
   }
   const blind = uiMode() === "v2" && it.blind && it.mode !== "learn" && S.phase !== "teach";
-  const title = blind && !S.result ? `Blind variation` : esc(ln.name);
+  const title = blind && !S.result ? `Blind variation` : named ? esc(ln.name) : esc(S.c.name);
   return `${steps}${where}<h2 class="line-name">${title}${blind && !S.result ? "" : tagPills(ln)}</h2>${blind ? varTrackerHTML() : ""}<div class="prompt" id="prompt" aria-live="polite">${promptHTML()}</div>`;
 }
 
@@ -6475,6 +6465,7 @@ function promptHTML() {
   if (S.result) {
     const r = S.result;
     out.push(`<div class="result"><span class="pill ${r.grade}">${esc(r.label || GRADE[r.grade])}</span><p>${esc(r.text)}</p></div>`);
+    if (uiMode() === "v2" && !titleNamesLine() && !r.blind) out.push(`<p class="line-done" data-testid="line-done">Variation: <b>${esc(S.line.name)}</b></p>`);
     if (r.explainSpot) {
       const node = S.line.nodes[S.item.spot.ply];
       const reasons = [node.comment, ...moveIdea(node), ...whyEngine(node)].filter(Boolean);
@@ -6501,6 +6492,7 @@ function promptHTML() {
       else out.push(`<p class="prompt-move">From memory</p><p class="prompt-note">You learned this move in an earlier line.</p>`);
     } else {
       out.push(`<p class="prompt-move">${n.color === "w" ? "White" : "Black"} to play, move ${n.no}</p>`);
+      if (uiMode() === "v2" && nameNeeded() && !titleNamesLine()) out.push(`<p class="var-cue" data-testid="var-cue">Your book has more than one move here. This line: <b>${esc(S.line.name)}</b></p>`);
     }
   } else {
     out.push(`<p class="prompt-k">Opponent</p><p class="prompt-move muted">Opponent's move...</p>`);
@@ -6988,8 +6980,8 @@ function renderSettings() {
     </section>
     <section class="set-sec"><h3>Design</h3>
       <div class="set-row"><span id="ui-l">Try the new design</span><div class="seg" role="group" aria-labelledby="ui-l">${[["v1", "Current"], ["v2", "New"]].map(([k, l]) => `<button data-set-ui="${k}" data-testid="ui-${k}" aria-pressed="${uiMode() === k}">${l}</button>`).join("")}</div></div>
-      ${uiMode() === "v2" ? `<div class="set-row"><span id="vl-l">Variation names</span><div class="seg" role="group" aria-labelledby="vl-l">${[["auto", "Auto"], ["always", "Always"], ["brief", "Brief"], ["off", "Off"]].map(([k, l]) => `<button data-set-varlabels="${k}" data-testid="vl-${k}" aria-pressed="${varLabels() === k}">${l}</button>`).join("")}</div></div>
-      <p class="set-help">Auto shows the name while you learn a line and hides it as you master it. Brief shows it over the board for a moment. Press V to see it any time.</p>
+      ${uiMode() === "v2" ? `<div class="set-row"><span id="vl-l">Variation names</span><div class="seg" role="group" aria-labelledby="vl-l">${[["auto", "Auto"], ["always", "Always"]].map(([k, l]) => `<button data-set-varlabels="${k}" data-testid="vl-${k}" aria-pressed="${varLabels() === k}">${l}</button>`).join("")}</div></div>
+      <p class="set-help">Auto shows a variation's name while you learn it. In reviews it stays hidden, so it can't give your moves away, and appears where your book has more than one move for you and once the line is done. Always shows it the whole time. Press V to see it any time.</p>
       <div class="set-row"><span id="vs-l">Scheduled reviews of variations</span><div class="seg" role="group" aria-labelledby="vs-l">${[["guided", "Name the line"], ["blind", "Choose the line"]].map(([k, l]) => `<button data-set-varstyle="${k}" data-testid="vs-${k}" aria-pressed="${varStyle() === k}">${l}</button>`).join("")}</div></div>
       <div class="set-row"><span id="theme-l">Theme</span><div class="seg" role="group" aria-labelledby="theme-l">${[["light", "Light"], ["dark", "Dark"], ["auto", "Match device"]].map(([k, l]) => `<button data-set-theme="${k}" data-testid="theme-${k}" aria-pressed="${themeMode() === k}">${l}</button>`).join("")}</div></div>
       <div class="set-row"><span id="plan-l">Practice time you would like each day</span><div class="seg" role="group" aria-labelledby="plan-l">${[5, 10, 15, 20, 30].map((m) => `<button data-set-plan="${m}" data-testid="plan-${m}" aria-pressed="${planMinutes() === m}">${m} min</button>`).join("")}</div></div>
