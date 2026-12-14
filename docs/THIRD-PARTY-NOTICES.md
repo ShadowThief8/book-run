@@ -12,4 +12,11 @@ to the files they cover.
 | Engine evaluations | `inputs/evals/` (build input), `evals.json` (output) | Numbers computed by Stockfish 17.1 | Stockfish (GPL-3.0, https://stockfishchess.org) is not distributed here; the evaluations are facts it computed. Credited for courtesy. |
 | Big Shoulders Display, Martian Mono, Schibsted Grotesk | `src/fonts/`, license files alongside | SIL Open Font License 1.1 | Self-hosted; nothing is loaded from a font service. |
 
+| Lichess endgame tablebase | a web service, called by the Endgames section (`tablebase.lichess.org`) | Service run by lichess.org; server code AGPL-3.0 (https://github.com/lichess-org/lila-tablebase) | Not shipped in Book Run. The app sends board positions and reads back results (Syzygy tablebases, Gaviota for distance to mate). |
+
+The endgame lessons in `src/endgames.js` were written for Book Run (the methods are standard endgame theory, as taught in books
+such as Silman's Complete Endgame Course, de la Villa's 100 Endgames You Must Know and Dvoretsky's Endgame Manual; no text is
+copied from them). Their practice positions were found with a king and pawn solver written for this project and checked against
+the Lichess tablebase.
+
 Build steps use only Python 3 and Node.js standard libraries; no packages are installed.

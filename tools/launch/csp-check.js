@@ -1,8 +1,10 @@
 // Loads site-dist/ in a real browser WITH the security headers from site-dist/_headers and fails on any policy violation.
 // Exercises the landing page, privacy, support and 404 pages, then the trainer: adding an opening, a learn session and the footer.
-// The site is free: it checks that no payment code shipped and that nothing at all is requested from another host.
+// The site is free: it checks that no payment code shipped and that nothing is requested from another host, except that the
+// Endgames section asks the Lichess endgame tablebase about positions (answered here by the test stand-in, test/tb-mock.js).
 //   node tools/launch/csp-check.js [site-dist-dir]
 const { chromium } = require('playwright');
+const { answer } = require('../../test/tb-mock');
 const fs = require('fs'), path = require('path');
 const DIR = path.resolve(process.argv[2] || path.join(__dirname, '../../site-dist'));
 const headersFile = fs.readFileSync(path.join(DIR, '_headers'), 'utf8');
@@ -32,6 +34,11 @@ let fails = 0; const check = (ok, m) => { console.log((ok ? 'ok   ' : 'FAIL ') +
       const headers = { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' };
       for (const r of rules) if (match(r.pat, u.pathname)) Object.assign(headers, r.h);
       return route.fulfill({ status, headers, body: fs.readFileSync(f) });
+    }
+    if (u.host === 'tablebase.lichess.org' || u.host === 'tablebase.lichess.ovh') {
+      reqs.push('TABLEBASE ' + u.search);
+      const body = answer(u.searchParams.get('fen') || '');
+      return route.fulfill({ status: body ? 200 : 404, headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' }, body: body ? JSON.stringify(body) : '' });
     }
     reqs.push('EXTERNAL ' + u.href);
     return route.abort();
@@ -74,7 +81,16 @@ let fails = 0; const check = (ok, m) => { console.log((ok ? 'ok   ' : 'FAIL ') +
   check(await page.locator('#main-board cg-board').isVisible(), 'the learning board is ready for a move');
   const fonts = await page.evaluate(async () => { await document.fonts.ready; return [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family); });
   check(fonts.length >= 3, 'self-hosted fonts load (' + [...new Set(fonts)].join(', ') + ')');
-  check(!reqs.some((r) => r.startsWith('EXTERNAL')), 'no request leaves the site' + (reqs.some((r) => r.startsWith('EXTERNAL')) ? ': ' + reqs.filter((r) => r.startsWith('EXTERNAL')).join(' ').slice(0, 200) : ''));
+  check(!reqs.some((r) => r.startsWith('TABLEBASE')), 'nothing is sent to the tablebase before the Endgames section is opened');
+  // endgames: the policy lets the trainer ask the Lichess tablebase, and a lesson plays
+  await page.evaluate(() => { location.hash = 'endgames'; });
+  await page.waitForSelector('[data-testid="eg-card-key-squares"]');
+  await page.evaluate(() => { location.hash = 'endgames/key-squares/practice'; });
+  await page.waitForFunction(() => BookRun.eg.E && BookRun.eg.E.phase === 'move', null, { timeout: 20000 });
+  await page.evaluate(async () => BookRun.eg.move(await BookRun.eg.best()));
+  await page.waitForFunction(() => ['move', 'won'].includes(BookRun.eg.E.phase), null, { timeout: 20000 });
+  check(reqs.filter((r) => r.startsWith('TABLEBASE')).length >= 2, 'the Endgames section asks the Lichess tablebase (' + reqs.filter((r) => r.startsWith('TABLEBASE')).length + ' requests)');
+  check(!reqs.some((r) => r.startsWith('EXTERNAL')), 'no request leaves the site except to the tablebase' + (reqs.some((r) => r.startsWith('EXTERNAL')) ? ': ' + reqs.filter((r) => r.startsWith('EXTERNAL')).join(' ').slice(0, 200) : ''));
   check(bad.length === 0, 'no policy violations' + (bad.length ? ': ' + bad.slice(0, 3).join(' | ') : ''));
   await browser.close(); console.log(fails ? 'CSP CHECK FAILED' : 'CSP CHECK OK'); process.exit(fails ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });

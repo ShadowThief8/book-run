@@ -41,7 +41,7 @@ if PUBLIC:
 EVALS_MIN = int(os.environ.get('EVALS_MIN', cfg['expect'].get('evals_min_public', 11000) if PUBLIC else cfg['expect']['evals_min']))
 
 # --- inputs must be present and the owner's repertoire must be the exact original bytes ---
-for p in [src, vendor, rep, lib_src, evals, root / 'src/openings.js']:
+for p in [src, vendor, rep, lib_src, evals, root / 'src/openings.js', root / 'src/endgames.js']:
     if not p.exists(): sys.exit(f'build input missing: {p}')
 if sha(rep) != REP_SHA:
     sys.exit(f'repertoire bytes differ from the recorded original ({sha(rep)[:16]}...); refusing to build')
@@ -103,6 +103,7 @@ need('@@' not in s, 'unreplaced @@ placeholder in index.html')
 need(not any(m in s for m in ('IF_PW', 'END_PW', 'IF_PAID', 'END_PAID')), 'unprocessed build marker in index.html')
 (tmp / 'index.html').write_text(s)
 shutil.copy(root / 'src/openings.js', tmp / 'openings.js')
+shutil.copy(root / 'src/endgames.js', tmp / 'endgames.js')
 for f in cfg['vendor_files']:
     shutil.copy(vendor / f, tmp / 'vendor' / f)
 if PW:
@@ -139,7 +140,7 @@ need(n_open >= cfg['expect']['library_openings_min'], f'library has only {n_open
 need(n_evals >= EVALS_MIN, f'only {n_evals} engine evaluations')
 need(sha(tmp / 'repertoire.json') == REP_SHA, 'repertoire copy changed')
 # the owner's copy rule: no em or en dashes in anything the app shows
-for f in ['index.html', 'openings.js', 'library.json', 'evals.json']:
+for f in ['index.html', 'openings.js', 'endgames.js', 'library.json', 'evals.json']:
     t = (tmp / f).read_text()
     for ch in ['—', '–']:
         need(ch not in t, f'dash {ch!r} found {t.count(ch)} times in {f}')
