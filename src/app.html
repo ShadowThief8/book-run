@@ -181,7 +181,7 @@ main { max-width: 1320px; margin: 0 auto; padding: clamp(16px, 3vw, 32px); }
 .p-learned { background: #2b8a5f; }
 .p-due { background: var(--gold); }
 .p-learning { background: var(--learn); }
-.counts { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--mute); margin: 10px 0 14px; font-variant-numeric: tabular-nums; }
+.counts { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--mute); margin: 10px 0 14px; }
 .counts .due { color: var(--gold); }
 .counts b { color: var(--chalk); font-family: var(--font-mono); font-weight: 500; font-size: 12px; }
 .card-actions { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -8989,7 +8989,7 @@ function egWhen(ts) { const d = Math.round((dayStart(ts) - dayStart(now())) / DA
    Answers are kept in memory and in this browser, so positions you have seen before cost nothing.
    Only the position (a FEN) is sent: no account, no progress, nothing about you. */
 const TB = { hosts: ["https://tablebase.lichess.org", "https://tablebase.lichess.ovh"], host: 0, mem: new Map(), q: [], busy: false, later: 0,
-  last: 0, gap: 50, until: 0, wait: 60000, n: 0, hits: 0, load: 0, at: 0, rate: 1000, soft: 20, look: 32, hard: 48, full: 75 };
+  last: 0, gap: 50, until: 0, wait: 60000, n: 0, hits: 0, load: 0, at: 0, rate: 1000, soft: 20, look: 32, hard: 48, full: 75, hot: 0, calm: 1500 };
 const TB_NOW = Object.freeze({ pri: 0 });          // someone is waiting for the answer (work ahead of time passes { pri: 1 })
 const tbLoad = (t = Date.now()) => Math.max(0, TB.load - (t - TB.at) / TB.rate);
 function tbCount(n) {
@@ -9078,9 +9078,11 @@ async function tbPump() {
   try {
     for (;;) {
       let i = TB.q.findIndex((x) => !x.job.pri);
-      if (i < 0 && TB.q.length) {
-        const over = tbLoad() - TB.soft;
-        if (over > 0) { clearTimeout(TB.later); TB.later = setTimeout(tbPump, over * TB.rate + 50); break; }
+      if (i >= 0) TB.hot = Date.now();
+      else if (TB.q.length) {
+        // work ahead of time waits while the count is high, and while you are playing moves (until a pause of 1.5 s)
+        const wait = Math.max((tbLoad() - TB.soft) * TB.rate, TB.hot + TB.calm - Date.now());
+        if (wait > 0) { clearTimeout(TB.later); TB.later = setTimeout(tbPump, wait + 50); break; }
         i = 0;
       }
       if (i < 0) break;
@@ -9199,7 +9201,8 @@ const egBotPick = (E, Q) => egBotCands(E, Q)[0] || null;   // without looking fu
 const EG_LOOK = 3;
 async function egBotChoose(E, g, Q) {
   const cands = egBotCands(E, Q).slice(0, EG_LOOK);
-  if (cands.length < 2) return cands[0] || null;
+  // in a mate the longest defence is all there is to it (nearly every move of yours wins): no need to look further
+  if (cands.length < 2 || E.goal === "mate") return cands[0] || null;
   let best = null;
   for (const m of cands) {
     const ch = new Chess(E.chess.fen());
