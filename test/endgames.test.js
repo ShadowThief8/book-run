@@ -506,7 +506,9 @@ test('the board draws itself again if it ever keeps an old size (pieces spread p
   assert.ok(await check());
   // what the screenshot showed: chessground holding on to a measurement 40% too big
   await page.evaluate(() => {
-    const st = BookRun.App.main.cg.state, real = st.dom.elements.container.getBoundingClientRect();
+    const b = BookRun.App.main;
+    clearTimeout(b._late); cancelAnimationFrame(b._raf);   // no check already on its way: the test makes the next one happen
+    const st = b.cg.state, real = st.dom.elements.container.getBoundingClientRect();
     const fake = { left: real.left, top: real.top, width: real.width * 1.4, height: real.height * 1.4, right: real.right, bottom: real.bottom, x: real.x, y: real.y };
     st.dom.bounds = Object.assign(() => fake, { clear() {} });
     for (const p of document.querySelectorAll('#main-board piece')) {
