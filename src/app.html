@@ -2628,22 +2628,33 @@ class Board {
     });
     // A safety net: chessground re-measures when the board's size changes, but if it ever keeps an old size, pieces and
     // marked squares are drawn in the wrong places (spread past the board's edge). Whenever the size changes, check.
-    this._w = Math.round(el.getBoundingClientRect().width);
     if ("ResizeObserver" in window) {
       this._ro = new ResizeObserver(() => { cancelAnimationFrame(this._raf); this._raf = requestAnimationFrame(() => this.heal()); });
       this._ro.observe(el);
     }
   }
-  // Draw the board again from scratch if its size changed, or if chessground's idea of the size is not the real one.
+  // Draw the board again from scratch if a piece or a marked square is not where the board's real size puts it (chessground
+  // can keep an old size: pieces then spill over the edge). Most resizes are handled by chessground itself, and nothing is redrawn.
   heal(force) {
     try {
-      const st = this.cg.state, box = st.dom.elements.container.getBoundingClientRect();
-      if (!st.dom.elements.container.isConnected || !box.width) return;
-      const w = Math.round(st.dom.elements.wrap.getBoundingClientRect().width);
+      const st = this.cg.state, els = st.dom.elements;
+      if (!els.container.isConnected || !els.container.getBoundingClientRect().width) return;
       st.dom.bounds.clear();
-      const off = Math.abs(st.dom.bounds().width - box.width) > 1;
-      if (force || off || w !== this._w) { this._w = w; this.cg.redrawAll(); }
+      if (force || this.misplaced()) this.cg.redrawAll();
     } catch {}
+  }
+  misplaced() {
+    const st = this.cg.state, board = st.dom.elements.board, sq = board.getBoundingClientRect().width / 8, white = st.orientation === "white";
+    if (!sq) return false;
+    for (const el of board.querySelectorAll("piece, square")) {
+      const k = el.cgKey;
+      if (!k || el.cgAnimating || el.cgDragging || el.classList.contains("dragging") || el.classList.contains("ghost")) continue;
+      const m = /translate\(\s*(-?[\d.]+)px\s*,\s*(-?[\d.]+)px/.exec(el.style.transform);
+      if (!m) continue;
+      const f = k.charCodeAt(0) - 97, r = k.charCodeAt(1) - 49;
+      if (Math.abs(+m[1] - (white ? f : 7 - f) * sq) > 2 || Math.abs(+m[2] - (white ? 7 - r : r) * sq) > 2) return true;
+    }
+    return false;
   }
   // Chessground remembers where the board sits on the page until the window scrolls or resizes.
   // If something above the board appears or goes away, clicks would land on the wrong square, so
@@ -8724,7 +8735,9 @@ function egVariants(L) {
 // n positions for a set: different starting positions first, ones not seen lately first.
 function egPick(L, n, avoid = []) {
   if (L.gen && !(L.seeds && L.seeds.length)) return Array.from({ length: n }, () => ({ gen: L.gen }));
-  if (L.gen) return egPickSeeds(L, n, avoid).map((v) => (egRand() < 0.4 ? { gen: L.gen } : v));
+  // a made position costs Lichess a few requests, a checked one only one: mix in made ones, fewer when the list is long
+  const share = L.seeds && L.seeds.length >= 8 ? 0.25 : 0.4;
+  if (L.gen) return egPickSeeds(L, n, avoid).map((v) => (egRand() < share ? { gen: L.gen, alt: v.fen } : v));
   return egPickSeeds(L, n, avoid);
 }
 function egPickSeeds(L, n, avoid) {
@@ -8813,15 +8826,17 @@ function egMakeFen(spec) {
 const egLen = (S) => (S.dtm != null ? Math.abs(S.dtm) : S.dtz != null ? Math.abs(S.dtz) : 0);
 // A position made to the description and checked with the tablebase (a few tries, each one request). Mates (long) keep the
 // try that takes longest; otherwise the first that has the result and only a few good moves, else the closest one.
-async function egGenerate(spec) {
+async function egGenerate(spec, job = TB_NOW) {
   const want = spec.want === "draw" ? 0 : 1, most = spec.good ?? (want ? 3 : 2), len = spec.len ?? (want ? 6 : 0), tries = spec.tries ?? 10;
   let keep = null;
-  for (let k = 0; k < tries; k++) {
+  for (let k = 0, made = 0; k < tries; made++) {
     let fen = egMakeFen(spec);
-    if (!fen) continue;
+    if (!fen) { k++; continue; }
+    if (!spec.takes && made < 60 && egHangs(fen)) continue;   // free to throw away: no request spent on it
+    k++;
     if (spec.mirror !== false && egRand() < 0.5) fen = egTransform(fen, true, false);
     if (settings().egColors !== "white" && egRand() < 0.5) fen = egTransform(fen, false, true);
-    const S0 = await tbProbe(fen);
+    const S0 = await tbProbe(fen, job);
     if (tbOut(S0.cat) !== want || !S0.moves.length) continue;
     const good = S0.moves.filter((m) => -tbOut(m.cat) >= want), dist = want ? egLen(S0) : 99;
     const caps = new Set(new Chess(fen).moves({ verbose: true }).filter((m) => m.captured).map(egUci));
@@ -8832,6 +8847,12 @@ async function egGenerate(spec) {
   }
   if (keep) return keep;
   throw new TbError("none");
+}
+// Something there for the taking (the side to move captures a piece nothing guards, or one worth more than the capturer):
+// the position tests nothing, so it is thrown away before the tablebase is asked.
+function egHangs(fen) {
+  const ch = new Chess(fen), guard = egAttacked(ch, egOther(ch.turn()));
+  return ch.moves({ verbose: true }).some((m) => m.captured && (!guard.has(m.to) || (EG_VAL[m.captured] || 0) > (EG_VAL[m.piece] || 0)));
 }
 const egDemoFen = (L) => L.demo || (L.seeds && L.seeds[0]) || (L.gen && egMakeFen(L.gen)) || EG_DEMO.KQk;
 
@@ -8943,10 +8964,27 @@ const egGoalWord = (L) => ({ mate: "Mate", win: "Win", draw: "Draw", auto: "Win 
 function egWhen(ts) { const d = Math.round((dayStart(ts) - dayStart(now())) / DAY); return d <= 0 ? "today" : d === 1 ? "tomorrow" : `in ${d} days`; }
 
 /* ---------- the Lichess tablebase: the judge and the opponent ----------
-   One request at a time, a pause between requests, and a full minute's wait after "too many requests" (HTTP 429), as
-   the Lichess API asks. Answers are kept in memory and in this browser, so positions you have seen before cost nothing.
+   One request at a time, as the Lichess API asks. Lichess lets a burst of about seventy requests through and then about one
+   a second; past that it answers "too many requests" (HTTP 429), and Book Run then waits the full minute Lichess asks for.
+   So that it never gets there, Book Run keeps its own count (one more for each request, one less each second, kept in this
+   browser across reloads) and paces itself: work done ahead of time waits while the count is up, the opponent stops looking
+   ahead, and past that requests slow to one a second. A request someone is waiting for always goes first.
+   Answers are kept in memory and in this browser, so positions you have seen before cost nothing.
    Only the position (a FEN) is sent: no account, no progress, nothing about you. */
-const TB = { hosts: ["https://tablebase.lichess.org", "https://tablebase.lichess.ovh"], host: 0, mem: new Map(), chain: Promise.resolve(), last: 0, gap: 120, until: 0, wait: 60000, n: 0, hits: 0 };
+const TB = { hosts: ["https://tablebase.lichess.org", "https://tablebase.lichess.ovh"], host: 0, mem: new Map(), q: [], busy: false, later: 0,
+  last: 0, gap: 50, until: 0, wait: 60000, n: 0, hits: 0, load: 0, at: 0, rate: 1000, soft: 20, look: 32, hard: 48, full: 75 };
+const TB_NOW = Object.freeze({ pri: 0 });          // someone is waiting for the answer (work ahead of time passes { pri: 1 })
+const tbLoad = (t = Date.now()) => Math.max(0, TB.load - (t - TB.at) / TB.rate);
+function tbCount(n) {
+  const t = Date.now();
+  TB.load = n == null ? TB.full : Math.min(TB.full, tbLoad(t) + n);
+  TB.at = t;
+  try { localStorage.setItem("bookrun.local.tb", JSON.stringify([Math.round(TB.load * 10) / 10, t])); } catch {}
+}
+try {
+  const s = JSON.parse(localStorage.getItem("bookrun.local.tb") || "null");
+  if (Array.isArray(s) && Number.isFinite(s[0]) && Number.isFinite(s[1]) && s[1] <= Date.now()) { TB.load = Math.min(TB.full, Math.max(0, s[0])); TB.at = s[1]; }
+} catch {}
 const TB_WIN = new Set(["win", "syzygy-win", "maybe-win"]), TB_LOSS = new Set(["loss", "syzygy-loss", "maybe-loss"]);
 // The result for the side to move: 1 a win, 0 a draw, -1 a loss. A "cursed" win can't be forced within the 50-move rule: a draw.
 const tbOut = (cat) => (TB_WIN.has(cat) ? 1 : TB_LOSS.has(cat) ? -1 : 0);
@@ -8999,13 +9037,13 @@ function tbUnpack(a) {
   if (!Array.isArray(a) || typeof a[0] !== "string" || !Array.isArray(a[3])) return null;
   return { cat: a[0], dtz: a[1], dtm: a[2], moves: a[3].map((m) => ({ uci: m[0], cat: m[1], dtz: m[2], dtm: m[3], zero: !!m[4], mate: !!m[5] })) };
 }
-function tbProbe(fen) {
+function tbProbe(fen, job = TB_NOW) {
   const key = tbKey(fen), hit = TB.mem.get(key);
-  if (hit) return hit;
+  if (hit) { if (!job.pri) tbHurryKey(key); return hit; }
   const p = (async () => {
     const kept = tbUnpack(await tbDiskGet(key));
     if (kept) { TB.hits++; return kept; }
-    const r = await (TB.chain = TB.chain.catch(() => {}).then(() => tbFetch(key)));
+    const r = await new Promise((ok, no) => { TB.q.push({ key, job, ok, no }); tbPump(); });
     tbDiskPut(key, r);
     return r;
   })();
@@ -9014,15 +9052,42 @@ function tbProbe(fen) {
   if (TB.mem.size > 4000) TB.mem.delete(TB.mem.keys().next().value);
   return p;
 }
-async function tbFetch(key) {
+// Free to ask: the answer is already known or on its way.
+const tbHave = (fen) => TB.mem.has(tbKey(fen));
+// The queue, one request at a time: someone waiting goes first; work ahead of time only while the count is low.
+async function tbPump() {
+  if (TB.busy) return;
+  TB.busy = true;
+  try {
+    for (;;) {
+      let i = TB.q.findIndex((x) => !x.job.pri);
+      if (i < 0 && TB.q.length) {
+        const over = tbLoad() - TB.soft;
+        if (over > 0) { clearTimeout(TB.later); TB.later = setTimeout(tbPump, over * TB.rate + 50); break; }
+        i = 0;
+      }
+      if (i < 0) break;
+      const x = TB.q.splice(i, 1)[0];
+      try { x.ok(await tbFetch(x.key, x.job)); } catch (err) { x.no(err); }
+    }
+  } finally { TB.busy = false; }
+}
+// Work started ahead of time that someone now waits for: it goes first.
+function tbHurry(job) { if (job && job.pri) { job.pri = 0; tbPump(); } }
+function tbHurryKey(key) { const x = TB.q.find((e) => e.key === key); if (x && x.job.pri) { x.job = TB_NOW; tbPump(); } }
+async function tbFetch(key, job = TB_NOW) {
   for (let tries = 0; ; tries++) {
-    const wait = Math.max(TB.last + TB.gap, TB.until) - Date.now();
-    if (wait > 0) await egSleep(wait);
-    TB.last = Date.now(); TB.n++;
+    for (;;) {   // the pause between requests, the minute after "too many requests", and one a second when the count is high
+      const t = Date.now(), over = job.pri ? 0 : tbLoad(t) - TB.hard;
+      const wait = Math.max(TB.last + TB.gap - t, TB.until - t, over > 0 ? over * TB.rate : 0);
+      if (wait <= 0) break;
+      await egSleep(wait);
+    }
+    TB.last = Date.now(); TB.n++; tbCount(1);
     let r = null;
     try { r = await fetch(`${TB.hosts[TB.host]}/standard?fen=${encodeURIComponent(key)}`, { credentials: "omit", referrerPolicy: "no-referrer" }); } catch {}
     if (r && r.status === 429) {
-      TB.until = Date.now() + TB.wait;
+      TB.until = Date.now() + TB.wait; tbCount(null);   // Lichess's count is full: wait the whole minute it asks for
       egWaitTick();
       if (tries < 4) continue;
       throw new TbError("busy");
@@ -9102,13 +9167,19 @@ function egBotCands(E, Q) {
   const scored = Q.moves.map((m) => ({ m, o: -tbOut(m.cat) })), best = Math.max(...scored.map((x) => x.o));
   const pool = scored.filter((x) => x.o === best).map((x) => x.m);
   if (best === 1) { const k = Math.min(...pool.map(egMag)); return [egAny(pool.filter((m) => egMag(m) === k))]; }
-  if (best === -1) { const r = egResist(pool), k = Math.max(...pool.map(r)); return egShuffle(pool.filter((m) => r(m) === k)); }
+  if (best === -1) {
+    // the longest defence; between equals, the one furthest from the next capture or pawn move
+    const r = egResist(pool), k = Math.max(...pool.map(r)), top = pool.filter((m) => r(m) === k);
+    const z = (m) => Math.abs(m.dtz || 0), kz = Math.max(...top.map(z));
+    return egShuffle(top.filter((m) => z(m) === kz)).concat(egShuffle(top.filter((m) => z(m) !== kz)));
+  }
   return pool.map((m) => ({ m, s: egTryScore(E, m) })).sort((a, b) => b.s - a.s).map((x) => x.m);
 }
 const egBotPick = (E, Q) => egBotCands(E, Q)[0] || null;   // without looking further (the lesson demo)
 // The opponent always plays its strongest move. Among its equally good moves it looks one move further, asking the
-// tablebase about a few of them: it plays the one after which you have the fewest moves that keep your result.
-const EG_LOOK = 4;
+// tablebase about a few of them: it plays the one after which you have the fewest moves that keep your result. Each look
+// costs a request, so it only looks while Lichess's allowance has room (the move it plays is equally strong either way).
+const EG_LOOK = 3;
 async function egBotChoose(E, g, Q) {
   const cands = egBotCands(E, Q).slice(0, EG_LOOK);
   if (cands.length < 2) return cands[0] || null;
@@ -9116,6 +9187,7 @@ async function egBotChoose(E, g, Q) {
   for (const m of cands) {
     const ch = new Chess(E.chess.fen());
     if (!egPlayUci(ch, m.uci) || ch.isGameOver()) continue;
+    if (!tbHave(ch.fen()) && tbLoad() >= TB.look) continue;
     let P;
     try { P = await tbProbe(ch.fen()); } catch { continue; }
     if (!egLive(E, g)) return null;
@@ -9215,11 +9287,11 @@ function egStart(id, mode, fens, given) {
   const L = given || EG_BY[id];
   if (!L) { showEndgames(); return; }
   egStop();
-  const items = (fens ? fens.map((fen) => ({ fen })) : egPick(L, L.set || EG_SET)).map((p) => ({ L, fen: p.fen, gen: p.gen }));
+  const items = (fens ? fens.map((fen) => ({ fen })) : egPick(L, L.set || EG_SET)).map((p) => ({ L, fen: p.fen, gen: p.gen, alt: p.alt }));
   if (!items.length) { showEndgames(); return; }
   EG = { mode, items, i: 0, gen: 0, L, res: [], miss: 0, hints: 0, think: 0, penalty: 0, clockOn: false, t0: 0, line: [], phase: "load", running: mode !== "speed" };
   egScreen(EG);
-  if (mode === "speed") { EG.phase = "intro"; egRender(); return; }
+  if (mode === "speed") { EG.phase = "intro"; egPrep(items[0], true).catch(() => {}); egRender(); return; }
   egLoad(EG, 0);
 }
 // Review: one position from each lesson that is due, the most overdue first.
@@ -9227,7 +9299,7 @@ function egStartReview() {
   const due = EGD.lessons.filter((L) => egDue(egRec(L.id))).sort((a, b) => egRec(a.id).due - egRec(b.id).due).slice(0, 8);
   if (!due.length) { showEndgames(); toast("No endgame lessons are due. Practise any lesson you like."); return; }
   egStop();
-  const items = due.map((L) => { const p = egPick(L, 1)[0]; return { L, fen: p.fen, gen: p.gen }; });
+  const items = due.map((L) => { const p = egPick(L, 1)[0]; return { L, fen: p.fen, gen: p.gen, alt: p.alt }; });
   EG = { mode: "review", items, i: 0, gen: 0, L: items[0].L, res: [], miss: 0, hints: 0, think: 0, penalty: 0, clockOn: false, t0: 0, line: [], phase: "load", running: true };
   egScreen(EG);
   egLoad(EG, 0);
@@ -9281,7 +9353,7 @@ async function egLoad(E, i, tries = 0) {
   try { ({ fen, S0 } = await egPrep(item)); } catch (err) { if (egLive(E, g)) egError(E, err, () => egLoad(E, i)); return; }
   if (!egLive(E, g)) return;
   const nx = E.items[i + 1];
-  if (nx && !nx.replay) egPrep(nx).catch(() => {});   // the next position gets ready while you play this one
+  if (nx && !nx.replay) egPrep(nx, true).catch(() => {});   // the next position gets ready while you play this one
   const out = tbOut(S0.cat), goal = L.goal === "auto" ? (out === 1 ? "win" : "draw") : L.goal, need = goal === "draw" ? 0 : 1;
   if (out < need || S0.cat === "unknown" || !S0.moves.length) {
     // not the kind of position the lesson promised (it should never happen): take another one
@@ -9300,13 +9372,16 @@ async function egLoad(E, i, tries = 0) {
   egReady(E);
   srSay(`${L.name}. ${egGoalText(E).main.replace(/<[^>]+>/g, "")}`);
 }
-// A position ready to play: the tablebase's answer for it (a made position is made and checked first). Started early for the
-// next position of a set, so it is usually ready before you are.
-function egPrep(item) {
+// A position ready to play: the tablebase's answer for it (a made position is made and checked first). Started ahead of
+// time for the next position of a set (it then waits behind everything you are waiting for), so it is usually ready
+// before you are. When Lichess's allowance is low, a made position gives way to a checked one.
+function egPrep(item, ahead) {
   if (!item.prep) {
-    item.prep = item.gen ? egGenerate(item.gen) : tbProbe(item.fen).then((S0) => ({ fen: item.fen, S0 }));
+    if (item.gen && item.alt && tbLoad() > TB.soft) { item.fen = item.alt; item.gen = null; }
+    const job = (item.job = { pri: ahead ? 1 : 0 });
+    item.prep = item.gen ? egGenerate(item.gen, job) : tbProbe(item.fen, job).then((S0) => ({ fen: item.fen, S0 }));
     item.prep.catch(() => { item.prep = null; });
-  }
+  } else if (!ahead) tbHurry(item.job);
   return item.prep;
 }
 function egReady(E) {
@@ -9986,12 +10061,13 @@ document.addEventListener("click", (e) => {
 });
 // For tests and the browser console (read-only use, plus a few switches to make games repeatable).
 const EG_HOOKS = {
-  get E() { return EG; }, get W() { return EGW; }, TB, EGD, EG_BY, tbProbe, tbOut, tbKey, tbClean, egTransform, egKeySquares, egPawnSquare, egPick, egVariants, egDoc, egRec, egMarks, egBox, egWhy, egMakeFen, egGenerate, egRule, egTryScore, egPos, egMag, egResist, egBotCands, egAnyLesson,
+  get E() { return EG; }, get W() { return EGW; }, TB, EGD, EG_BY, tbProbe, tbOut, tbKey, tbClean, tbLoad, tbCount, egTransform, egKeySquares, egPawnSquare, egPick, egVariants, egDoc, egRec, egMarks, egBox, egWhy, egMakeFen, egGenerate, egHangs, egRule, egTryScore, egPos, egMag, egResist, egBotCands, egAnyLesson,
   move: (uci) => egMove(uci),
   start: (id, mode, fens) => egStart(id, mode, fens),   // a set from chosen positions
   async best() { const E = EG; if (!E || !E.chess) return null; const P = await tbProbe(E.chess.fen()); const b = egBestMove(E, P); return b ? b.uci : null; },
   async worst() { const E = EG; if (!E || !E.chess) return null; const P = await tbProbe(E.chess.fen()); const m = P.moves.find((x) => -tbOut(x.cat) < E.need); return m ? m.uci : null; },
   setRandom(fn) { egRand = fn || Math.random; }, setWait(ms) { TB.wait = ms; }, setGap(ms) { TB.gap = ms; }, setDelay(d) { Object.assign(egDelay, d); },
+  setPace(o) { Object.assign(TB, o); },   // { rate, soft, look, hard, full, load, at }: the allowance count (rate in ms per request)
   clearCache() { TB.mem.clear(); return tbDb().then((db) => new Promise((done) => { if (!db) return done(); const tx = db.transaction("pos", "readwrite"); tx.objectStore("pos").clear(); tx.oncomplete = tx.onerror = () => done(); })); },
 };
 

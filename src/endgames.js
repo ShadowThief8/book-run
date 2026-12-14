@@ -87,7 +87,16 @@ window.BOOKRUN_ENDGAMES = {
     "Stalemate is the only way to spoil it: until the mating move, always leave the enemy king a square to go to."
    ],
    "tip": "Keep the queen a knight's move away, bring your king, and never leave the king without a move unless it is mate.",
-   "seeds": [],
+   "seeds": [
+    "1Q6/8/8/3k4/8/8/7K/8 w - - 0 1",
+    "1Q6/K7/8/8/8/2k5/8/8 w - - 0 1",
+    "8/8/5k2/8/8/8/3K2Q1/8 w - - 0 1",
+    "8/8/7K/8/6Q1/3k4/8/8 w - - 0 1",
+    "8/1Q6/8/8/3k4/8/K7/8 w - - 0 1",
+    "8/8/8/5k2/8/2Q5/8/K7 w - - 0 1",
+    "6K1/Q7/8/8/4k3/8/8/8 w - - 0 1",
+    "8/1Q6/8/8/3k4/8/7K/8 w - - 0 1"
+   ],
    "demo": "8/8/8/3k4/8/8/8/K5Q1 w - - 0 1"
   },
   {
@@ -136,7 +145,20 @@ window.BOOKRUN_ENDGAMES = {
     "On the edge, that same check, with the kings facing each other, is mate."
    ],
    "tip": "Rook cuts the king off, your king walks up to face it, then check. Wait with the rook when the kings don't face each other.",
-   "seeds": [],
+   "seeds": [
+    "8/K7/8/5k2/8/8/8/4R3 w - - 0 1",
+    "6R1/8/6K1/8/8/4k3/8/8 w - - 0 1",
+    "8/5R2/8/4k3/K7/8/8/8 w - - 0 1",
+    "8/8/1K6/8/5k2/8/8/1R6 w - - 0 1",
+    "8/7K/8/8/8/2k5/R7/8 w - - 0 1",
+    "8/6R1/4k3/8/8/1K6/8/8 w - - 0 1",
+    "8/8/8/2k5/8/8/6K1/5R2 w - - 0 1",
+    "8/8/6K1/3k4/8/6R1/8/8 w - - 0 1",
+    "8/8/8/8/3k4/8/8/1RK5 w - - 0 1",
+    "8/8/3K4/8/8/3k4/8/1R6 w - - 0 1",
+    "6R1/8/3k4/8/K7/8/8/8 w - - 0 1",
+    "8/8/4k3/8/8/R7/4K3/8 w - - 0 1"
+   ],
    "demo": "8/8/8/3k4/8/8/8/K5R1 w - - 0 1"
   },
   {
@@ -193,7 +215,20 @@ window.BOOKRUN_ENDGAMES = {
     "len": 25,
     "tries": 4
    },
-   "seeds": []
+   "seeds": [
+    "8/8/2B2K2/B7/2k5/8/8/8 w - - 0 1",
+    "1B6/8/6B1/8/2k5/8/8/1K6 w - - 0 1",
+    "8/8/5k2/8/8/B7/K7/3B4 w - - 0 1",
+    "1B6/8/8/8/8/K2B1k2/8/8 w - - 0 1",
+    "8/8/5B2/8/8/3k3B/K7/8 w - - 0 1",
+    "8/8/8/8/7B/2k5/8/1B4K1 w - - 0 1",
+    "8/8/8/8/5k2/2B5/8/3BK3 w - - 0 1",
+    "8/B7/8/1B6/4k3/8/7K/8 w - - 0 1",
+    "8/2B5/8/5k2/8/8/6B1/5K2 w - - 0 1",
+    "8/7K/5B2/8/8/5k2/8/1B6 w - - 0 1",
+    "8/8/2k5/6K1/2B5/8/8/2B5 w - - 0 1",
+    "8/8/5B2/2k4B/8/8/8/K7 w - - 0 1"
+   ]
   },
   {
    "id": "bishop-knight-mate",
@@ -249,7 +284,20 @@ window.BOOKRUN_ENDGAMES = {
     "len": 40,
     "tries": 4
    },
-   "seeds": []
+   "seeds": [
+    "8/8/1N6/6B1/7K/3k4/8/8 w - - 0 1",
+    "1K6/8/8/8/B7/5k2/8/N7 w - - 0 1",
+    "1N6/B7/3k4/6K1/8/8/8/8 w - - 0 1",
+    "N7/8/8/7B/5k2/8/8/K7 w - - 0 1",
+    "8/8/1N3k2/8/2K5/8/7B/8 w - - 0 1",
+    "1B6/8/8/8/3k4/8/N7/4K3 w - - 0 1",
+    "8/8/6N1/8/4k1B1/8/4K3/8 w - - 0 1",
+    "4B3/8/3k4/8/5K1N/8/8/8 w - - 0 1",
+    "5B2/8/5N2/7K/8/2k5/8/8 w - - 0 1",
+    "3K4/5N2/8/8/4k3/8/8/4B3 w - - 0 1",
+    "2K5/8/5k2/2N5/8/8/5B2/8 w - - 0 1",
+    "8/7N/8/5k2/3B4/8/K7/8 w - - 0 1"
+   ]
   },
   {
    "id": "square",
@@ -477,11 +525,16 @@ window.BOOKRUN_ENDGAMES = {
       ]
      }
     },
-    "good": 2,
+    "good": 3,
     "len": 10,
     "tries": 16
    },
-   "seeds": []
+   "seeds": [
+    "8/8/8/2kPP3/8/8/8/7K w - - 0 1",
+    "8/7K/8/8/8/1PPk4/8/8 w - - 0 1",
+    "8/5K2/8/8/8/3PP3/5k2/8 w - - 0 1"
+   ],
+   "demo": "8/8/8/2kPP3/8/8/8/7K w - - 0 1"
   },
   {
    "id": "pawn-race",
@@ -503,14 +556,14 @@ window.BOOKRUN_ENDGAMES = {
     "at": {
      "me.P": {
       "rank": [
-       3,
+       4,
        6
       ]
      },
      "op.P": {
       "rank": [
        3,
-       6
+       5
       ],
       "pawn": [
        "me.P",
@@ -535,7 +588,7 @@ window.BOOKRUN_ENDGAMES = {
      "me.P",
      "op.P"
     ],
-    "good": 2,
+    "good": 3,
     "len": 8,
     "tries": 16
    },
@@ -589,11 +642,14 @@ window.BOOKRUN_ENDGAMES = {
       ]
      }
     },
-    "good": 1,
-    "len": 12,
+    "good": 2,
+    "len": 10,
     "tries": 16
    },
-   "seeds": []
+   "seeds": [
+    "8/8/6K1/4p3/3kP3/8/8/8 w - - 0 1"
+   ],
+   "demo": "8/8/6K1/4p3/3kP3/8/8/8 w - - 0 1"
   },
   {
    "id": "two-vs-one",
@@ -632,11 +688,15 @@ window.BOOKRUN_ENDGAMES = {
       ]
      }
     },
-    "good": 2,
+    "good": 3,
     "len": 12,
     "tries": 16
    },
-   "seeds": []
+   "seeds": [
+    "8/3k4/3p4/5P2/1K6/7P/8/8 w - - 0 1",
+    "8/8/2k5/5p2/4P3/8/6KP/8 w - - 0 1"
+   ],
+   "demo": "8/8/2k5/5p2/4P3/8/6KP/8 w - - 0 1"
   },
   {
    "id": "outside-passer",
@@ -723,7 +783,12 @@ window.BOOKRUN_ENDGAMES = {
     "len": 12,
     "tries": 16
    },
-   "seeds": []
+   "seeds": [
+    "8/8/8/pp1P4/4P3/1K1k4/8/8 w - - 0 1",
+    "2K5/8/6pp/8/4P3/4kP2/8/8 w - - 0 1",
+    "8/4pp2/1Pk5/2P1K3/8/8/8/8 w - - 0 1"
+   ],
+   "demo": "2K5/8/6pp/8/4P3/4kP2/8/8 w - - 0 1"
   },
   {
    "id": "knight-pawn-vs-king",
@@ -760,7 +825,12 @@ window.BOOKRUN_ENDGAMES = {
     "len": 10,
     "tries": 16
    },
-   "seeds": []
+   "seeds": [
+    "8/K7/8/8/P7/1k6/8/7N w - - 0 1",
+    "8/2k5/4P3/8/8/8/1K6/6N1 w - - 0 1",
+    "8/6P1/6k1/8/3K4/N7/8/8 w - - 0 1"
+   ],
+   "demo": "8/K7/8/8/P7/1k6/8/7N w - - 0 1"
   },
   {
    "id": "knight-vs-pawn",
@@ -783,8 +853,8 @@ window.BOOKRUN_ENDGAMES = {
     "at": {
      "op.P": {
       "rank": [
-       5,
-       7
+       4,
+       6
       ]
      },
      "op.K": {
@@ -803,7 +873,11 @@ window.BOOKRUN_ENDGAMES = {
     "good": 2,
     "tries": 16
    },
-   "seeds": []
+   "seeds": [
+    "8/8/8/3K4/8/4N2p/8/4k3 w - - 0 1",
+    "8/4K3/4N3/8/7p/8/5k2/8 w - - 0 1"
+   ],
+   "demo": "8/4K3/4N3/8/7p/8/5k2/8 w - - 0 1"
   },
   {
    "id": "bishop-vs-pawns",
@@ -843,13 +917,13 @@ window.BOOKRUN_ENDGAMES = {
       ]
      },
      "me.K": {
-      "far": [
+      "near": [
        "op.P1",
-       2
+       3
       ]
      }
     },
-    "good": 2,
+    "good": 3,
     "tries": 16
    },
    "seeds": []
@@ -918,12 +992,23 @@ window.BOOKRUN_ENDGAMES = {
        "me.B",
        "opposite"
       ]
+     },
+     "me.K": {
+      "near": [
+       "op.P1",
+       2
+      ]
      }
     },
     "good": 2,
     "tries": 16
    },
-   "seeds": []
+   "seeds": [
+    "K7/5b2/8/5kB1/7p/6p1/8/8 w - - 0 1",
+    "8/8/7B/4k3/8/3pp3/2b5/K7 w - - 0 1",
+    "6b1/8/8/2K5/5pp1/8/6k1/2B5 w - - 0 1"
+   ],
+   "demo": "8/8/7B/4k3/8/3pp3/2b5/K7 w - - 0 1"
   },
   {
    "id": "bishop-vs-knight-pawn",
@@ -957,10 +1042,14 @@ window.BOOKRUN_ENDGAMES = {
       ]
      }
     },
-    "good": 2,
+    "good": 3,
     "tries": 16
    },
-   "seeds": []
+   "seeds": [
+    "8/8/8/8/p7/8/1k1n3B/7K w - - 0 1",
+    "8/1B6/3n4/p7/8/1k4K1/8/8 w - - 0 1"
+   ],
+   "demo": "8/8/8/8/p7/8/1k1n3B/7K w - - 0 1"
   },
   {
    "id": "same-color-bishops",
@@ -1000,10 +1089,15 @@ window.BOOKRUN_ENDGAMES = {
       ]
      }
     },
-    "good": 2,
+    "good": 3,
     "tries": 16
    },
-   "seeds": []
+   "seeds": [
+    "B7/8/5k2/8/4b1p1/8/8/5K2 w - - 0 1",
+    "6K1/8/8/8/5p2/8/1b4k1/4B3 w - - 0 1",
+    "7b/B7/2K5/6kp/8/8/8/8 w - - 0 1"
+   ],
+   "demo": "6K1/8/8/8/5p2/8/1b4k1/4B3 w - - 0 1"
   },
   {
    "id": "knight-vs-bishop-pawn",
@@ -1035,12 +1129,22 @@ window.BOOKRUN_ENDGAMES = {
        "op.P",
        2
       ]
+     },
+     "me.K": {
+      "near": [
+       "op.P",
+       3
+      ]
      }
     },
-    "good": 2,
+    "good": 3,
     "tries": 16
    },
-   "seeds": []
+   "seeds": [
+    "8/6K1/4k3/8/5p2/4b3/2N5/8 w - - 0 1",
+    "8/8/8/2b5/2K3pN/7k/8/8 w - - 0 1"
+   ],
+   "demo": "8/8/8/2b5/2K3pN/7k/8/8 w - - 0 1"
   },
   {
    "id": "rook-vs-pawn",
@@ -1104,7 +1208,7 @@ window.BOOKRUN_ENDGAMES = {
       ]
      }
     },
-    "good": 3,
+    "good": 8,
     "len": 12,
     "tries": 16
    },
@@ -1180,8 +1284,8 @@ window.BOOKRUN_ENDGAMES = {
     "at": {
      "op.P1": {
       "rank": [
-       4,
-       6
+       3,
+       5
       ]
      },
      "op.P2": {
@@ -1195,13 +1299,23 @@ window.BOOKRUN_ENDGAMES = {
        "op.P1",
        2
       ]
+     },
+     "me.K": {
+      "near": [
+       "op.P1",
+       4
+      ]
      }
     },
     "good": 3,
     "len": 10,
     "tries": 16
    },
-   "seeds": []
+   "seeds": [
+    "8/1k4K1/8/1p1R4/2p5/8/8/8 w - - 0 1",
+    "8/8/2R5/5K2/6pk/5p2/8/8 w - - 0 1"
+   ],
+   "demo": "8/1k4K1/8/1p1R4/2p5/8/8/8 w - - 0 1"
   },
   {
    "id": "pawns-vs-rook",
@@ -1240,11 +1354,15 @@ window.BOOKRUN_ENDGAMES = {
       ]
      }
     },
-    "good": 3,
+    "good": 4,
     "len": 6,
     "tries": 16
    },
-   "seeds": []
+   "seeds": [
+    "8/8/KP6/2P3r1/8/8/1k6/8 w - - 0 1",
+    "8/8/7K/6PP/8/4k3/8/5r2 w - - 0 1"
+   ],
+   "demo": "8/8/7K/6PP/8/4k3/8/5r2 w - - 0 1"
   },
   {
    "id": "cut-off-king",
@@ -1287,11 +1405,14 @@ window.BOOKRUN_ENDGAMES = {
       ]
      }
     },
-    "good": 3,
+    "good": 5,
     "len": 12,
     "tries": 16
    },
-   "seeds": []
+   "seeds": [
+    "5r2/6k1/1R6/3P4/8/3K4/8/8 w - - 0 1"
+   ],
+   "demo": "5r2/6k1/1R6/3P4/8/3K4/8/8 w - - 0 1"
   },
   {
    "id": "back-rank-defence",
@@ -1342,7 +1463,7 @@ window.BOOKRUN_ENDGAMES = {
       ]
      }
     },
-    "good": 2,
+    "good": 4,
     "tries": 16
    },
    "seeds": []
@@ -1365,10 +1486,14 @@ window.BOOKRUN_ENDGAMES = {
     "me": "KB",
     "op": "KR",
     "want": "draw",
-    "good": 2,
+    "good": 3,
     "tries": 16
    },
-   "seeds": []
+   "seeds": [
+    "8/8/8/8/KBr5/8/1k6/8 w - - 0 1",
+    "6B1/8/3r4/1k6/8/8/7K/8 w - - 0 1"
+   ],
+   "demo": "6B1/8/3r4/1k6/8/8/7K/8 w - - 0 1"
   },
   {
    "id": "rook-vs-knight",
@@ -1388,10 +1513,14 @@ window.BOOKRUN_ENDGAMES = {
     "me": "KN",
     "op": "KR",
     "want": "draw",
-    "good": 2,
+    "good": 3,
     "tries": 16
    },
-   "seeds": []
+   "seeds": [
+    "8/Nk3K2/8/8/8/6r1/8/8 w - - 0 1",
+    "5N2/8/8/6k1/8/1r6/6K1/8 w - - 0 1"
+   ],
+   "demo": "5N2/8/8/6k1/8/1r6/6K1/8 w - - 0 1"
   },
   {
    "id": "long-side-defence",
@@ -1431,14 +1560,23 @@ window.BOOKRUN_ENDGAMES = {
      "me.K": {
       "near": [
        "op.P",
+       2
+      ]
+     },
+     "me.R": {
+      "far": [
+       "op.P",
        3
       ]
      }
     },
-    "good": 2,
+    "good": 3,
     "tries": 16
    },
-   "seeds": []
+   "seeds": [
+    "8/1r2R3/8/8/8/2kp2K1/8/8 w - - 0 1"
+   ],
+   "demo": "8/1r2R3/8/8/8/2kp2K1/8/8 w - - 0 1"
   },
   {
    "id": "vancura",
@@ -1500,10 +1638,15 @@ window.BOOKRUN_ENDGAMES = {
       ]
      }
     },
-    "good": 2,
+    "good": 3,
     "tries": 16
    },
-   "seeds": []
+   "seeds": [
+    "3R4/8/8/8/8/p5k1/r7/6K1 w - - 0 1",
+    "8/8/6R1/8/p7/r7/3k4/6K1 w - - 0 1",
+    "8/5k2/6R1/8/8/p7/r7/5K2 w - - 0 1"
+   ],
+   "demo": "8/8/6R1/8/p7/r7/3k4/6K1 w - - 0 1"
   },
   {
    "id": "rook-bishop-vs-rook",
@@ -1524,7 +1667,7 @@ window.BOOKRUN_ENDGAMES = {
     "me": "KR",
     "op": "KRB",
     "want": "draw",
-    "good": 3,
+    "good": 5,
     "tries": 16
    },
    "seeds": []
@@ -1617,7 +1760,19 @@ window.BOOKRUN_ENDGAMES = {
     "len": 24,
     "tries": 6
    },
-   "seeds": []
+   "seeds": [
+    "8/8/8/8/2Q5/8/rk6/6K1 w - - 0 1",
+    "8/8/8/4Q3/2K5/8/3k4/3r4 w - - 0 1",
+    "8/7K/8/2kr4/5Q2/8/8/8 w - - 0 1",
+    "8/8/8/8/7K/8/3kr3/1Q6 w - - 0 1",
+    "8/3K4/Q7/8/8/8/2k5/2r5 w - - 0 1",
+    "8/K7/8/4k3/5r2/8/8/6Q1 w - - 0 1",
+    "2K5/8/8/8/5r2/5k2/3Q4/8 w - - 0 1",
+    "8/8/8/1Q1r4/4k3/8/4K3/8 w - - 0 1",
+    "8/4Q3/8/5r2/5k2/8/3K4/8 w - - 0 1",
+    "8/1Qr5/3k4/6K1/8/8/8/8 w - - 0 1"
+   ],
+   "demo": "8/1Qr5/3k4/6K1/8/8/8/8 w - - 0 1"
   },
   {
    "id": "queen-pawn-vs-queen",
@@ -1654,7 +1809,13 @@ window.BOOKRUN_ENDGAMES = {
     "good": 3,
     "tries": 16
    },
-   "seeds": []
+   "seeds": [
+    "7q/8/8/8/K7/8/4p1k1/2Q5 w - - 0 1",
+    "4Q3/8/2K5/8/8/2p1q3/8/1k6 w - - 0 1",
+    "8/8/Q7/7K/8/3q2k1/5p2/8 w - - 0 1",
+    "8/8/8/8/8/1qQ5/p5K1/1k6 w - - 0 1"
+   ],
+   "demo": "8/8/8/8/8/1qQ5/p5K1/1k6 w - - 0 1"
   }
  ],
  "families": [

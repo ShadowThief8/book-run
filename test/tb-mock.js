@@ -222,13 +222,14 @@ function recorded(fen) {
   return fixtures[fen.trim().split(/[\s_]+/).slice(0, 4).join(' ')] || null;
 }
 const answer = (fen) => kpk(fen) || kxk(fen) || recorded(fen);
-// Serve the tablebase on a Playwright page or context. Options: before(url) can return a status (e.g. 429) or 'abort'.
+// Serve the tablebase on a Playwright page or context. Options: before(fen, n) can return a status (e.g. 429) or 'abort',
+// or a promise for one (to hold an answer back for a while).
 async function routeTablebase(target, { before } = {}) {
   const seen = [];
   await target.route(/^https:\/\/tablebase\.lichess\.(org|ovh)\//, async (route) => {
     const url = new URL(route.request().url()), fen = url.searchParams.get('fen') || '';
     seen.push(fen);
-    const pre = before && before(fen, seen.length);
+    const pre = before && (await before(fen, seen.length));
     if (pre === 'abort') return route.abort();
     if (typeof pre === 'number') return route.fulfill({ status: pre, headers: { 'access-control-allow-origin': '*' }, body: '' });
     const body = answer(fen);

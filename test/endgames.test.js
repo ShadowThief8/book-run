@@ -19,8 +19,9 @@ async function setup(t, { ui = 'v2', width = 1200, before, init } = {}) {
   if (init) { await page.evaluate(init); await page.reload(); await ready(page); await page.evaluate(SWITCHES); }
   return { page, seen };
 }
-// No waiting between requests, no delays, and a seeded random sequence so every run plays the same games.
-const SWITCHES = `(() => { const eg = BookRun.eg; eg.setGap(0); eg.setDelay({ practice: 0, review: 0, speed: 0, demo: 20 });
+// No waiting between requests, no delays, an allowance that never runs out (rate: 1 ms a request), and a seeded random
+// sequence so every run plays the same games.
+const SWITCHES = `(() => { const eg = BookRun.eg; eg.setGap(0); eg.setDelay({ practice: 0, review: 0, speed: 0, demo: 20 }); eg.setPace({ rate: 1, load: 0 });
   let a = 42; eg.setRandom(() => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }); })()`;
 const nav = (page, hash) => page.evaluate((h) => { location.hash = h; }, hash);
 const phase = (page) => page.evaluate(() => BookRun.eg.E && BookRun.eg.E.phase);
@@ -259,8 +260,55 @@ test('when Lichess asks for a pause, the trainer waits a moment and carries on',
   await start(page, 'key-squares', 'practice', [KEY]);
   await page.waitForSelector('[data-testid="eg-wait"]');
   assert.match(await text(page, 'eg-wait'), /slow down for a minute/);
+  assert.equal(await page.evaluate(() => BookRun.eg.TB.load), 75, 'its own count is now full too');
   await until(page, 'move');
   assert.equal(n, 2);
+});
+
+test('a request you wait for goes before work done ahead of time, which waits while the count is high', async (t) => {
+  const { page } = await setup(t, { before: () => new Promise((r) => setTimeout(r, 80)) });
+  const order = await page.evaluate(async () => {
+    const eg = BookRun.eg, done = [], bg = { pri: 1 };
+    const fens = ['8/8/8/3k4/5K2/4P3/8/8 w - - 0 1', '3k4/8/8/2K1P3/8/8/8/8 w - - 0 1', '2k5/8/8/1P1K4/8/8/8/8 w - - 0 1'];
+    const ps = fens.map((f, i) => eg.tbProbe(f, bg).then(() => done.push('ahead' + i)));
+    await new Promise((r) => setTimeout(r, 20));
+    await eg.tbProbe('8/8/8/8/4k3/2K5/3P4/8 w - - 0 1').then(() => done.push('now'));
+    await Promise.all(ps);
+    return done;
+  });
+  assert.deepEqual(order, ['ahead0', 'now', 'ahead1', 'ahead2']);
+  // with the count above the mark, work ahead of time waits (here 0.6 s) and a request you wait for does not
+  const timing = await page.evaluate(async () => {
+    const eg = BookRun.eg, t0 = performance.now(), out = {};
+    eg.setPace({ rate: 100, soft: 20, load: 26, at: Date.now() });
+    const a = eg.tbProbe('8/8/8/8/8/2k5/4P3/4K3 w - - 0 1', { pri: 1 }).then(() => { out.ahead = performance.now() - t0; });
+    await eg.tbProbe('8/8/8/8/8/5k2/3P4/3K4 w - - 0 1').then(() => { out.now = performance.now() - t0; });
+    await a;
+    return out;
+  });
+  assert.ok(timing.now < 400, 'no wait: ' + timing.now);
+  assert.ok(timing.ahead > 500, 'waited: ' + timing.ahead);
+});
+
+test('close to the limit, requests slow to one a second, and the opponent stops looking ahead', async (t) => {
+  const { page, seen } = await setup(t);
+  // past the hard mark by 4: the next request waits about 4 x 100 ms
+  const ms = await page.evaluate(async () => {
+    const eg = BookRun.eg; eg.setPace({ rate: 100, hard: 48, load: 52, at: Date.now() });
+    const t0 = performance.now(); await eg.tbProbe('8/8/8/8/1k6/8/2P5/2K5 w - - 0 1'); return performance.now() - t0;
+  });
+  assert.ok(ms > 300, 'paced: ' + ms);
+  // the opponent's look-ahead: with room it asks about its candidates; without, it plays its best move straight away
+  const moveCost = async (load) => {
+    await page.evaluate((load) => { BookRun.eg.setPace({ rate: 1e9, load, at: Date.now() }); return BookRun.eg.clearCache(); }, load);
+    await start(page, 'key-squares', 'practice', ['8/8/8/3k4/5K2/4P3/8/8 w - - 0 1']);
+    await until(page, 'move');
+    const n0 = seen.length;
+    await play(page, 'f4f5');
+    return seen.length - n0;
+  };
+  assert.ok((await moveCost(0)) > 1, 'looks ahead');
+  assert.equal(await moveCost(40), 1, 'only the position after your move');
 });
 
 test('without a connection the trainer says so, and Try again picks up where it stopped', async (t) => {
