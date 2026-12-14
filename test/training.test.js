@@ -494,3 +494,32 @@ test('the variation name never covers the board, and in a review it waits until 
   await page.waitForFunction(() => !!BookRun.S.result);
   assert.ok((await page.getByTestId('line-done').innerText()).includes(name));
 });
+
+test('with reduced motion on, the pieces stay on their squares through resizes and orientation changes', async (t) => {
+  const page = await setup(t, { side: 'black' });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  // the worst distance, in pixels, between a piece and the square the board's real size puts it on (once no piece is moving)
+  const worst = async () => {
+    await page.waitForFunction(() => !BookRun.App.main.cg.state.animation.current);
+    return page.evaluate(() => {
+    const st = BookRun.App.main.cg.state, board = st.dom.elements.board, sq = board.getBoundingClientRect().width / 8, white = st.orientation === 'white';
+    let w = 0;
+    for (const el of board.querySelectorAll('piece')) {
+      const m = /translate\(\s*(-?[\d.]+)px\s*,\s*(-?[\d.]+)px/.exec(el.style.transform);
+      if (!m || !el.cgKey) continue;
+      const f = el.cgKey.charCodeAt(0) - 97, r = el.cgKey.charCodeAt(1) - 49;
+      w = Math.max(w, Math.abs(+m[1] - (white ? f : 7 - f) * sq), Math.abs(+m[2] - (white ? 7 - r : r) * sq));
+    }
+    return w;
+    });
+  };
+  await navigate(page, 'reps');
+  await waitMove(page);
+  assert.equal(await page.evaluate(() => BookRun.App.main.cg.state.orientation), 'black');
+  assert.ok(await worst() < 0.5, 'after turning the board to your side');
+  for (const [width, height] of [[1300, 900], [900, 860], [1200, 640], [700, 900], [1280, 900]]) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(150);
+    assert.ok((await worst()) < 0.5, `after resizing to ${width}x${height}: ${await worst()} px off`);
+  }
+});

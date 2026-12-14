@@ -72,6 +72,9 @@ body[data-theme="dark"] { color-scheme: dark; }
 /* cburnett piece set (Colin M.L. Burnett), via chessground assets */
 /*@@CG_PIECES@@*/
 
+/* chessground sizes the board and measures it straight away, so its elements must never transition */
+cg-container, cg-board, .cg-wrap piece, .cg-wrap square { transition: none !important; }
+
 /* ---------- board theme ---------- */
 cg-board {
   background-color: var(--sq-light);
@@ -795,7 +798,9 @@ a.card.add { text-decoration: none; }
   .frow .btn, .add-bar .btn { min-height: 40px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  /* transitions off rather than 0.01 ms: a tiny transition still makes every style change land a frame late, and the
+     board measures itself right after resizing (pieces were drawn for the old size) */
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0s !important; transition-delay: 0s !important; }
 }
 
 /* ---------- labels and filters ---------- */
@@ -2644,9 +2649,15 @@ class Board {
     // A safety net: chessground re-measures when the board's size changes, but if it ever keeps an old size, pieces and
     // marked squares are drawn in the wrong places (spread past the board's edge). Whenever the size changes, check.
     if ("ResizeObserver" in window) {
-      this._ro = new ResizeObserver(() => { cancelAnimationFrame(this._raf); this._raf = requestAnimationFrame(() => this.heal()); });
+      this._ro = new ResizeObserver(() => this.settle());
       this._ro.observe(el);
     }
+  }
+  // Check once the layout has settled: two frames on, and again a quarter of a second later.
+  settle() {
+    cancelAnimationFrame(this._raf); clearTimeout(this._late);
+    this._raf = requestAnimationFrame(() => { this._raf = requestAnimationFrame(() => this.heal()); });
+    this._late = setTimeout(() => this.heal(), 250);
   }
   // Draw the board again from scratch if a piece or a marked square is not where the board's real size puts it (chessground
   // can keep an old size: pieces then spill over the edge). Most resizes are handled by chessground itself, and nothing is redrawn.
@@ -2680,6 +2691,7 @@ class Board {
     const cfg = { fen, lastMove: lastMove || undefined, check, movable: { color: undefined, dests: new Map() } };
     if (turn) cfg.turnColor = turn === "w" ? "white" : "black";
     this.cg.set(cfg);
+    this.settle();
   }
   // Jump to a position with no sliding (the speed run uses this between lines).
   instant(fen, opts) {
@@ -2711,7 +2723,7 @@ class Board {
     clearTimeout(this._ft);
     this._ft = setTimeout(() => { try { this.cg.set({ highlight: { custom: new Map() } }); } catch {} }, ms);
   }
-  destroy() { clearTimeout(this._ft); cancelAnimationFrame(this._raf); try { if (this._ro) this._ro.disconnect(); this.cg.destroy(); } catch {} }
+  destroy() { clearTimeout(this._ft); clearTimeout(this._late); cancelAnimationFrame(this._raf); try { if (this._ro) this._ro.disconnect(); this.cg.destroy(); } catch {} }
 }
 // An arrow on the board for a move.
 const arrowFor = (n, brush) => ({ orig: n.from, dest: n.to, brush });
