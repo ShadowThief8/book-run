@@ -96,8 +96,10 @@ def origin(u):
     return f'{x.scheme}://{x.netloc}' if x.scheme and x.netloc else ''
 a_script = origin(a_src) if prov != 'none' else ''
 a_conn = e('ANALYTICS_CONNECT', {'umami': 'https://api-gateway.umami.dev', 'plausible': 'https://plausible.io'}.get(prov, ''))
+# the Endgames section asks the Lichess endgame tablebase about positions (it sends the board position only)
+TABLEBASE = 'https://tablebase.lichess.org https://tablebase.lichess.ovh'
 app_csp = ("default-src 'none'; script-src 'self' %s %s; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; "
-           "connect-src 'self' %s; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'") % (hashes, a_script, a_conn)
+           "connect-src 'self' %s %s; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'") % (hashes, a_script, TABLEBASE, a_conn)
 page_csp = ("default-src 'none'; script-src %s; style-src 'self'; img-src 'self'; connect-src %s; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'") % (a_script or "'none'", a_conn or "'none'")
 common = ['X-Content-Type-Options: nosniff', 'Referrer-Policy: strict-origin-when-cross-origin', 'Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()']
 if not LAUNCH: common.append('X-Robots-Tag: noindex, nofollow')

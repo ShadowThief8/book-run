@@ -1,7 +1,8 @@
 # Book Run
 
-A spaced-repetition trainer for chess openings. It runs entirely in the browser: your openings and progress stay on your device,
-and the app has no account system and no server of its own.
+A spaced-repetition trainer for chess openings, with an Endgames section for the endgames every player must know. It runs
+entirely in the browser: your openings and progress stay on your device, and the app has no account system and no server of
+its own.
 
 Book Run is free software under the GNU General Public License, version 3 or later (see `LICENSE` and `NOTICE`). Use it for free
 at [bookrunchess.com](https://bookrunchess.com), or build and run your own copy from this repository. There is no paid version.
@@ -49,16 +50,18 @@ From the repository root, run
     npm install --no-save --package-lock=false playwright@1.57.0
     npx playwright install chromium
     python3 build.py
-    node --test test/training.test.js
+    node --test test/training.test.js test/endgames.test.js
     python3 tools/launch/build-site.py
-    BOOKRUN_DIST_DIR=site-dist/app node --test test/training.test.js
+    BOOKRUN_DIST_DIR=site-dist/app node --test test/training.test.js test/endgames.test.js
     node tools/launch/csp-check.js
 
 The training tests use fresh browser profiles and local build files. They exercise speedruns, touch input,
-continuous Trouble Spots, review pacing, pause and resume, and backup restoration. Set `CHROME_PATH` to a local
+continuous Trouble Spots, review pacing, pause and resume, and backup restoration. The endgame tests never contact Lichess:
+`test/tb-mock.js` answers like the tablebase, solving king and pawn, queen and rook endings exactly, with a few recorded real
+answers in `test/fixtures/tablebase.json` for the other lessons. Set `CHROME_PATH` to a local
 Chrome executable to use an installed browser. GitHub Actions runs these checks on pull requests against the
 standalone trainer and the site. The site check loads every page with its generated headers and fails on any
-policy violation, any request to another host, or any payment code.
+policy violation, any request to another host (other than the endgame tablebase, from the Endgames section), or any payment code.
 
 ## What is in here
 
@@ -66,14 +69,29 @@ policy violation, any request to another host, or any payment code.
 | --- | --- |
 | `src/app.html` | the whole app (HTML, CSS and JavaScript in one file) |
 | `src/openings.js`, `src/vendor/`, `src/fonts/` | opening-name helpers, chess.js, chessground, self-hosted fonts |
+| `src/endgames.js` | the endgame lessons: method, tips and practice positions (every one checked with the Lichess tablebase) |
 | `inputs/lichess-openings/` | opening names from the Lichess dataset (CC0) |
 | `inputs/evals/` | engine evaluations (Stockfish 17.1, depth 14) for the positions in the opening library |
 | `tools/` | build steps run by `build.py`; `tools/deepen.mjs` and `tools/uci.mjs` can regenerate engine data with a local `stockfish` |
 | `site/`, `tools/launch/` | the website's pages and the site build |
 
+## Endgames
+
+The Endgames section teaches 14 endgames in the order coaches teach them (basic mates, king and pawn, the outside passed pawn,
+queen against pawn, rook endings with Philidor and Lucena, the wrong bishop). Each lesson gives the method, then you play it out
+from many positions (each starting position also mirrored and with the colors swapped) against the
+[Lichess endgame tablebase](https://github.com/lichess-org/lila-tablebase), which knows the result of every position with up to
+seven pieces. After each of your moves the app asks the tablebase about the new position: a move that throws away a win or loses
+a draw is caught, explained (key squares, the opposition, the square of the pawn, the third-rank defence and so on) and taken back.
+Hints go from the idea to the piece to the move. Speed runs time five positions; reviews bring lessons back on a schedule.
+
+The app sends the tablebase the board position only, one request at a time, waits a minute if Lichess answers "too many
+requests", and keeps answers in the browser so positions it has seen cost nothing.
+
 ## Privacy
 
-The app sends nothing anywhere. Progress is stored in the browser (localStorage and IndexedDB). The website has no analytics; the
+The app sends nothing anywhere, except board positions to the Lichess endgame tablebase while you use the Endgames section.
+Progress is stored in the browser (localStorage and IndexedDB). The website has no analytics; the
 optional analytics setting is off unless a build turns it on, and is cookie-free and honors Do Not Track.
 
 ## Licenses
