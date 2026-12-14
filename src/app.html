@@ -10020,8 +10020,10 @@ function egAnyLesson(M, want) {
   const mate = op === "K" && !/P/.test(me);   // against a bare king it's a mate to give: most moves win, so take a long one
   return { id: `any-${M.id}-${hold ? "hold" : "win"}`, any: true, mid: M.id, name: M.name, group: "any", goal: mate && !hold ? "mate" : hold ? "draw" : "win", level: 0, hold: 10,
     brief: M.name, method: F.method || [], tip: F.tip || "",
-    gen: { me, op, want: hold ? "draw" : "win", good: hold ? 2 : 3, len: mate ? 15 : 8, long: mate || undefined, tries: mate ? 4 : 8, at: (M.at || {})[hold ? "draw" : "win"] || egAnyAt(me, op), order: (M.order || {})[hold ? "draw" : "win"] } };
+    gen: { me, op, want: hold ? "draw" : "win", good: hold ? 2 : 3, len: mate ? 15 : 8, long: mate || undefined, tries: mate ? 4 : 8, at: (M.at || {})[hold ? "draw" : "win"] || (mate ? EG_MATE_AT : egAnyAt(me, op)), order: (M.order || {})[hold ? "draw" : "win"] } };
 }
+// A mate to give starts with the lone king in the middle and yours away from it, as in the mate lessons.
+const EG_MATE_AT = { "op.K": { rank: [3, 6], file: [3, 6] }, "me.K": { far: ["op.K", 3] } };
 // Where the action is: with pawns on the board, both kings start near the most advanced one (a race between distant kings
 // is rarely a test); without pawns, the pieces are placed freely.
 function egAnyAt(me, op) {
