@@ -204,7 +204,8 @@ function kxk(fen) {
   const res = kxSolve(kind), back = (s) => name(m(s)), moves = [];
   if (stm === W) for (const mv of kxWhite(wk, bk, x, kind)) {
     const v = res[B][idx(...mv.pos)], mate = v === 0, stale = !mate && !kxBlack(...mv.pos, kind).length;
-    moves.push({ uci: back(mv.from) + back(mv.to), category: v >= 0 ? 'loss' : 'draw', dtz: v >= 0 ? -(v + 1) : 0, dtm: v >= 0 ? -v : null, zeroing: false, checkmate: mate, stalemate: stale });
+    // like the real API: a move that gives mate has no dtm (null) and checkmate: true
+    moves.push({ uci: back(mv.from) + back(mv.to), category: v >= 0 ? 'loss' : 'draw', dtz: v >= 0 ? -(v + 1) : 0, dtm: v >= 0 && !mate ? -v : null, zeroing: false, checkmate: mate, stalemate: stale });
   } else for (const mv of kxBlack(wk, bk, x, kind)) {
     if (mv.take) { moves.push({ uci: back(mv.from) + back(mv.to), category: 'draw', dtz: 0, dtm: null, zeroing: true, insufficient_material: true }); continue; }
     const v = res[W][idx(...mv.pos)];

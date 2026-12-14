@@ -8826,26 +8826,26 @@ function tbClean(j) {
   const num = (x) => (typeof x === "number" && isFinite(x) ? x : null);
   return { cat: j.category, dtz: num(j.dtz), dtm: num(j.dtm),
     moves: j.moves.filter((m) => m && typeof m.uci === "string" && /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(m.uci) && typeof m.category === "string")
-      .map((m) => ({ uci: m.uci, cat: m.category, dtz: num(m.dtz), dtm: num(m.dtm), zero: !!m.zeroing })) };
+      .map((m) => ({ uci: m.uci, cat: m.category, dtz: num(m.dtz), dtm: num(m.dtm), zero: !!m.zeroing, mate: !!m.checkmate })) };
 }
 async function tbDisk() {
   if (TB.disk) return TB.disk;
   let d = null;
-  try { d = await idbGet("tb-cache"); } catch {}
+  try { d = await idbGet("tb-cache-2"); } catch {}
   TB.disk = TB.disk || (d && typeof d === "object" && !Array.isArray(d) ? d : {});
   return TB.disk;
 }
 function tbRemember(key, r) {
   if (!TB.disk) return;
-  TB.disk[key] = [r.cat, r.dtz, r.dtm, r.moves.map((m) => [m.uci, m.cat, m.dtz, m.dtm, m.zero ? 1 : 0])];
+  TB.disk[key] = [r.cat, r.dtz, r.dtm, r.moves.map((m) => [m.uci, m.cat, m.dtz, m.dtm, m.zero ? 1 : 0, m.mate ? 1 : 0])];
   const keys = Object.keys(TB.disk);
   if (keys.length > 3000) for (const k of keys.slice(0, keys.length - 2500)) delete TB.disk[k];
   clearTimeout(TB.timer);
-  TB.timer = setTimeout(() => idbPut("tb-cache", TB.disk), 3000);
+  TB.timer = setTimeout(() => idbPut("tb-cache-2", TB.disk), 3000);
 }
 function tbUnpack(a) {
   if (!Array.isArray(a) || typeof a[0] !== "string" || !Array.isArray(a[3])) return null;
-  return { cat: a[0], dtz: a[1], dtm: a[2], moves: a[3].map((m) => ({ uci: m[0], cat: m[1], dtz: m[2], dtm: m[3], zero: !!m[4] })) };
+  return { cat: a[0], dtz: a[1], dtm: a[2], moves: a[3].map((m) => ({ uci: m[0], cat: m[1], dtz: m[2], dtm: m[3], zero: !!m[4], mate: !!m[5] })) };
 }
 function tbProbe(fen) {
   const key = tbKey(fen), hit = TB.mem.get(key);
@@ -8894,7 +8894,8 @@ function egWaitTick() {
 }
 
 /* ---------- choosing moves ---------- */
-const egMag = (m) => (m.dtm != null ? Math.abs(m.dtm) : m.dtz != null ? 1000 + Math.abs(m.dtz) : 5000);
+// How far a move is from the end: a move that mates is 0 (the tablebase gives it no dtm), then distance to mate, then to a pawn move or capture.
+const egMag = (m) => (m.mate ? 0 : m.dtm != null ? Math.abs(m.dtm) : m.dtz != null ? 1000 + Math.abs(m.dtz) : 5000);
 // How well a drawing move follows the method (for hints, Show me and the demo): toward the queening square, taking the
 // opposition, winning the pawn, and in the Philidor the rook on the third rank, then checking from behind.
 function egDrawScore(E, m) {
