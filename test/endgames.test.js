@@ -584,3 +584,30 @@ test('Every endgame: any material, both sides, with positions made and checked f
   await solve(page);
   assert.match(await text(page, 'eg-won'), /^Draw (held|secured)$/);
 });
+
+test('Your own: any pieces on each side, played from either side, and a plain answer when a result never comes up', async (t) => {
+  const { page } = await setup(t);
+  await nav(page, 'endgames');
+  await page.waitForSelector('[data-testid="eg-own"]');
+  assert.equal(await text(page, 'eg-own-name'), 'Rook and two pawns against rook');
+  // seven pieces at most, kings included
+  await page.getByTestId('eg-own-add-b-P').click();
+  assert.equal(await text(page, 'eg-own-name'), 'Rook and two pawns against rook and pawn');
+  assert.ok(await page.getByTestId('eg-own-add-a-Q').isDisabled());
+  // down to king and pawn against king
+  for (const [side, i] of [['a', 1], ['a', 1], ['b', 1], ['b', 1]]) await page.getByTestId(`eg-own-del-${side}-${i}`).click();
+  assert.equal(await text(page, 'eg-own-name'), 'Pawn against king');
+  await page.getByTestId('eg-own-win').click();
+  await page.waitForFunction(() => location.hash === '#endgames/any/x-KP-K/win');
+  await until(page, 'move');
+  assert.match(await text(page, 'eg-goal'), /Win\./);
+  await solve(page);
+  // holding against a queen: no position is ever a draw, and the trainer says so
+  await nav(page, 'endgames/any/x-KQ-K/draw');
+  await until(page, 'error');
+  assert.equal(await text(page, 'eg-error'), 'None of the 8 positions Book Run made had the result you asked for: with best play this material is almost always lost for the side you play. Try Win instead.');
+  // back on the Endgames page the builder shows the last material played
+  await nav(page, 'endgames');
+  await page.waitForSelector('[data-testid="eg-own"]');
+  assert.equal(await text(page, 'eg-own-name'), 'Queen against king');
+});

@@ -1427,6 +1427,21 @@ body[data-ui="v2"][data-view="egplay"] .top-stats .due-chip, body[data-ui="v2"][
 .eg-mat-c { font-size: 12px; color: var(--mute); white-space: nowrap; }
 .eg-mat-b { display: flex; gap: 6px; }
 @media (max-width: 420px) { .eg-mats { grid-template-columns: minmax(0, 1fr); } }
+.eg-own { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); padding: 4px 12px 12px; margin: 10px 0 4px; }
+.eg-own .eg-fam { margin-top: 10px; }
+.eg-own .meta { margin: 0 0 6px; }
+.eg-own-row { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; margin: 6px 0; }
+.eg-own-k { min-width: 88px; font-size: 13px; color: var(--mute); }
+.eg-own-pcs.cg-wrap, .eg-own-adds.cg-wrap { position: static; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 3px; width: auto; height: auto; min-height: 32px; }
+.eg-own-pcs piece, .eg-own-adds piece { position: static; display: block; width: 26px; height: 26px; background-size: cover; transform: none; }
+.eg-own-pc, .eg-own-add { padding: 2px; border: 1px solid transparent; border-radius: 8px; background: none; cursor: pointer; line-height: 0; }
+.eg-own-pc:hover, .eg-own-pc:focus-visible { border-color: var(--line); background: var(--bg); }
+.eg-own-add { border-color: var(--line); }
+.eg-own-add:disabled { opacity: 0.35; cursor: default; }
+.eg-own-adds { margin-left: auto; }
+.eg-own-go { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; margin: 10px 0 0; }
+.eg-own-n { font-size: 14px; font-weight: 600; flex: 1 1 220px; }
+.eg-own-c { font-size: 12px; color: var(--mute); }
 </style>
 </head>
 <body>
@@ -8829,6 +8844,7 @@ const egLen = (S) => (S.dtm != null ? Math.abs(S.dtm) : S.dtz != null ? Math.abs
 async function egGenerate(spec, job = TB_NOW) {
   const want = spec.want === "draw" ? 0 : 1, most = spec.good ?? (want ? 3 : 2), len = spec.len ?? (want ? 6 : 0), tries = spec.tries ?? 10;
   let keep = null;
+  const outs = { 1: 0, 0: 0, "-1": 0 };
   for (let k = 0, made = 0; k < tries; made++) {
     let fen = egMakeFen(spec);
     if (!fen) { k++; continue; }
@@ -8837,6 +8853,7 @@ async function egGenerate(spec, job = TB_NOW) {
     if (spec.mirror !== false && egRand() < 0.5) fen = egTransform(fen, true, false);
     if (settings().egColors !== "white" && egRand() < 0.5) fen = egTransform(fen, false, true);
     const S0 = await tbProbe(fen, job);
+    outs[tbOut(S0.cat)]++;
     if (tbOut(S0.cat) !== want || !S0.moves.length) continue;
     const good = S0.moves.filter((m) => -tbOut(m.cat) >= want), dist = want ? egLen(S0) : 99;
     const caps = new Set(new Chess(fen).moves({ verbose: true }).filter((m) => m.captured).map(egUci));
@@ -8846,7 +8863,7 @@ async function egGenerate(spec, job = TB_NOW) {
     if (spec.long ? dist >= len : !trivial && good.length <= most && dist >= len) return { fen, S0 };
   }
   if (keep) return keep;
-  throw new TbError("none");
+  throw Object.assign(new TbError("none"), { outs, want });
 }
 // Something there for the taking (the side to move captures a piece nothing guards, or one worth more than the capturer):
 // the position tests nothing, so it is thrown away before the tablebase is asked.
@@ -9378,8 +9395,9 @@ async function egLoad(E, i, tries = 0) {
 function egPrep(item, ahead) {
   if (!item.prep) {
     if (item.gen && item.alt && tbLoad() > TB.soft) { item.fen = item.alt; item.gen = null; }
-    const job = (item.job = { pri: ahead ? 1 : 0 });
-    item.prep = item.gen ? egGenerate(item.gen, job) : tbProbe(item.fen, job).then((S0) => ({ fen: item.fen, S0 }));
+    const job = (item.job = { pri: ahead ? 1 : 0 }), probe = (fen) => tbProbe(fen, job).then((S0) => ({ fen, S0 }));
+    // a lesson that has checked positions falls back on one when no made position fits
+    item.prep = item.gen ? egGenerate(item.gen, job).catch((err) => (item.alt && err.kind === "none" ? probe(item.alt) : Promise.reject(err))) : probe(item.fen);
     item.prep.catch(() => { item.prep = null; });
   } else if (!ahead) tbHurry(item.job);
   return item.prep;
@@ -9682,8 +9700,16 @@ function egGo() {
 }
 function egRestart() { const E = EG; if (E) { if (E.mode === "review") egStartReview(); else egStart(E.L.id, E.mode, null, E.L.any ? E.L : null); } }
 function egFlip() { if (App.main) App.main.cg.toggleOrientation(); }
+// No position fitted: when none of the tries had the result wanted, say what this material does with best play.
+function egNoneText(err) {
+  const o = (err && err.outs) || null, n = o ? o[1] + o[0] + o[-1] : 0;
+  if (!o || n < 5 || o[err.want]) return "Book Run couldn't make a fitting position this time. Try again for another one.";
+  const most = o[1] >= o[0] && o[1] >= o[-1] ? 1 : o[0] >= o[-1] ? 0 : -1;
+  const what = most === 1 ? "won for the side you play" : most === 0 ? "a draw" : "lost for the side you play";
+  return `None of the ${n} positions Book Run made had the result you asked for: with best play this material is almost always ${what}.${err.want === 1 && most === 0 ? " Try Hold instead." : err.want === 0 && most === -1 ? " Try Win instead." : ""}`;
+}
 function egError(E, err, retry) {
-  E.phase = "error"; E.err = err && err.kind ? err.kind : "offline"; E.retry = retry;
+  E.phase = "error"; E.err = err && err.kind ? err.kind : "offline"; E.retry = retry; E.errInfo = err || null;
   egClock(false);
   if (App.main) App.main.lock();
   egRender();
@@ -9784,7 +9810,7 @@ function egState(E) {
   }
   if (E.phase === "load") return { top: "Setting up...", html: `<p class="prompt-k">${esc(L.name)}</p><p class="prompt-move muted">Setting up the position...</p>${wait}` };
   if (E.phase === "error") {
-    const msg = { offline: "Book Run can't reach the endgame tablebase at lichess.org. Check your internet connection.", busy: "The Lichess tablebase is busy. Wait a minute, then try again.", bad: "The tablebase sent an answer Book Run couldn't use.", none: "Book Run couldn't make a fitting position this time. Try again for another one." }[E.err] || "Something went wrong.";
+    const msg = { offline: "Book Run can't reach the endgame tablebase at lichess.org. Check your internet connection.", busy: "The Lichess tablebase is busy. Wait a minute, then try again.", bad: "The tablebase sent an answer Book Run couldn't use.", none: egNoneText(E.errInfo) }[E.err] || "Something went wrong.";
     return { cls: "eg-bad", top: E.err === "none" ? "No position found" : "Can't reach the tablebase", html: `<p class="prompt-k bad">Can't continue</p><p class="prompt-move" data-testid="eg-error">${esc(msg)}</p><div class="tools"><button class="btn gold" data-eg="retry" data-testid="eg-retry">Try again <kbd>Enter</kbd></button></div>` };
   }
   if (E.phase === "wrong") {
@@ -9990,14 +10016,21 @@ const EG_FAM = Object.fromEntries((EGD.families || []).map((f) => [f.id, f]));
 const EG_ANY = Object.fromEntries((EGD.any || []).map((m) => [m.id, m]));
 // A practice "lesson" for one material: Win puts you on side a, Hold on side b. Positions are made and checked.
 function egAnyLesson(M, want) {
-  const F = EG_FAM[M.fam] || { method: [], tip: "" }, hold = want === "draw";
+  const F = EG_FAM[M.fam] || { method: [], tip: "" }, hold = want === "draw", me = hold ? M.b : M.a, op = hold ? M.a : M.b;
   return { id: `any-${M.id}-${hold ? "hold" : "win"}`, any: true, mid: M.id, name: M.name, group: "any", goal: hold ? "draw" : "win", level: 0, hold: 10,
     brief: M.name, method: F.method || [], tip: F.tip || "",
-    gen: { me: hold ? M.b : M.a, op: hold ? M.a : M.b, want: hold ? "draw" : "win", good: hold ? 2 : 3, len: 8, tries: 14, at: (M.at || {})[hold ? "draw" : "win"], order: (M.order || {})[hold ? "draw" : "win"] } };
+    gen: { me, op, want: hold ? "draw" : "win", good: hold ? 2 : 3, len: 8, tries: 8, at: (M.at || {})[hold ? "draw" : "win"] || egAnyAt(me, op), order: (M.order || {})[hold ? "draw" : "win"] } };
+}
+// Where the action is: with pawns on the board, both kings start near the most advanced one (a race between distant kings
+// is rarely a test); without pawns, the pieces are placed freely.
+function egAnyAt(me, op) {
+  const pawn = [...egLabels(me, "me"), ...egLabels(op, "op")].find((p) => p.t === "P");
+  return pawn ? { [pawn.label]: { rank: [4, 7] }, "op.K": { near: [pawn.label, 3] }, "me.K": { near: [pawn.label, 3] } } : {};
 }
 function egStartAny(mid, want) {
-  const M = EG_ANY[mid];
+  const M = EG_ANY[mid] || egOwnMaterial(mid);
   if (!M) { showEndgames(); return; }
+  if (M.own) Object.assign(EG_OWN, { a: M.a, b: M.b });
   egStart(null, "practice", null, egAnyLesson(M, want === "draw" ? "draw" : "win"));
 }
 function egAnyRandom() {
@@ -10007,6 +10040,44 @@ function egAnyRandom() {
   const h = `#endgames/any/${opts[Math.floor(Math.random() * opts.length)]}`;
   if (location.hash === h) route(); else location.hash = h;
 }
+// Your own material: any pieces for each side, up to seven on the board with the kings ("x-KRP-KR" in the address).
+const EG_OWN = { a: "KRPP", b: "KR" }, EG_PCS = "QRBNP";
+const egNorm = (str) => "K" + [...str.replace(/K/g, "")].sort((x, y) => EG_PCS.indexOf(x) - EG_PCS.indexOf(y)).join("");
+function egOwnName(a, b) {
+  const nm = { Q: ["queen", "queens"], R: ["rook", "rooks"], B: ["bishop", "bishops"], N: ["knight", "knights"], P: ["pawn", "pawns"] }, num = ["", "", "two", "three", "four", "five"];
+  const words = (str) => {
+    const n = {};
+    for (const t of str.replace(/K/g, "")) n[t] = (n[t] || 0) + 1;
+    const parts = [...EG_PCS].filter((t) => n[t]).map((t) => (n[t] === 1 ? nm[t][0] : `${num[n[t]]} ${nm[t][1]}`));
+    return !parts.length ? "king" : parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
+  };
+  const t = `${words(a)} against ${words(b)}`;
+  return t[0].toUpperCase() + t.slice(1);
+}
+function egOwnMaterial(mid) {
+  const m = /^x-(K[QRBNP]{0,5})-(K[QRBNP]{0,5})$/.exec(mid || "");
+  if (!m) return null;
+  const a = egNorm(m[1]), b = egNorm(m[2]), all = a + b;
+  if (all.length > 7 || all.length < 3) return null;
+  const fam = /Q/.test(all) ? "queen" : /R/.test(all) ? "rook" : /[BN]/.test(all) ? (!/P/.test(all) && (a === "K" || b === "K") ? "mate" : "minor") : "pawn";
+  return { id: `x-${a}-${b}`, a, b, fam, name: egOwnName(a, b), own: true };
+}
+function egOwnHTML() {
+  const n = EG_OWN.a.length + EG_OWN.b.length, M = egOwnMaterial(`x-${EG_OWN.a}-${EG_OWN.b}`);
+  const pc = (t, white) => `<piece class="${PIECE[t.toLowerCase()]} ${white ? "white" : "black"}"></piece>`;
+  const have = (side, white) => [...EG_OWN[side]].map((t, i) => (t === "K" ? pc(t, white)
+    : `<button class="eg-own-pc" data-eg="own-del" data-s="${side}" data-i="${i}" data-testid="eg-own-del-${side}-${i}" aria-label="Take away a ${PIECE[t.toLowerCase()]}" title="Take away">${pc(t, white)}</button>`)).join("");
+  const add = (side, white) => [...EG_PCS].map((t) => `<button class="eg-own-add" data-eg="own-add" data-s="${side}" data-p="${t}"${n >= 7 ? " disabled" : ""} data-testid="eg-own-add-${side}-${t}" aria-label="Add a ${PIECE[t.toLowerCase()]}" title="Add">${pc(t, white)}</button>`).join("");
+  return `<div class="eg-own" id="eg-own" data-testid="eg-own">
+      <h3 class="eg-fam">Your own</h3>
+      <p class="meta">Any pieces you like on each side, up to seven on the board with the kings. Click a piece to take it away.</p>
+      <div class="eg-own-row"><span class="eg-own-k">First side</span><span class="eg-own-pcs cg-wrap" data-testid="eg-own-a">${have("a", true)}</span><span class="eg-own-adds cg-wrap" aria-label="Add to the first side">${add("a", true)}</span></div>
+      <div class="eg-own-row"><span class="eg-own-k">Second side</span><span class="eg-own-pcs cg-wrap" data-testid="eg-own-b">${have("b", false)}</span><span class="eg-own-adds cg-wrap" aria-label="Add to the second side">${add("b", false)}</span></div>
+      <p class="eg-own-go"><span class="eg-own-n" data-testid="eg-own-name">${M ? esc(M.name) : "Add a piece to play"}</span><span class="eg-own-c">${n} of 7 pieces</span>
+        <button class="btn sm" data-eg="own-go" data-w="win"${M ? "" : " disabled"} data-testid="eg-own-win">Win</button><button class="btn sm" data-eg="own-go" data-w="draw"${M ? "" : " disabled"} data-testid="eg-own-hold">Hold</button></p>
+    </div>`;
+}
+function egOwnRender() { const el = $("#eg-own"); if (el) el.outerHTML = egOwnHTML(); }
 function egAnyHTML() {
   const list = EGD.any || [];
   if (!list.length) return "";
@@ -10021,6 +10092,7 @@ function egAnyHTML() {
     <div class="lib-head"><h2 id="eg-any-h">Every endgame</h2></div>
     <p class="meta eg-intro">Practise any material up to seven pieces: every endgame that has been solved. Each position is made for you and checked with the tablebase, so only a few moves keep the result. <b>Win</b> puts you on the first side; <b>Hold</b> makes you defend with the second. With more than seven pieces no endgame is solved, so the lessons above teach the plans that carry over.</p>
     <p class="eg-any-go"><button class="btn gold" data-eg="any-random" data-testid="eg-any-random">${ICON.play}Random endgame</button></p>
+    ${egOwnHTML()}
     ${(EGD.families || []).filter((F) => list.some((M) => M.fam === F.id)).map((F) => `<h3 class="eg-fam">${esc(F.name)}</h3><div class="eg-mats">${list.filter((M) => M.fam === F.id).map(row).join("")}</div>`).join("")}
   </section>`;
 }
@@ -10042,6 +10114,16 @@ document.addEventListener("click", (e) => {
   if (a === "watch") { egWatch(id); return; }
   if (a === "any") { location.hash = `endgames/any/${id}/${t.dataset.w === "draw" ? "draw" : "win"}`; return; }
   if (a === "any-random") { egAnyRandom(); return; }
+  if (a === "own-add" || a === "own-del") {
+    const side = t.dataset.s === "b" ? "b" : "a";
+    if (a === "own-add" && EG_OWN.a.length + EG_OWN.b.length < 7 && EG_PCS.includes(t.dataset.p)) EG_OWN[side] = egNorm(EG_OWN[side] + t.dataset.p);
+    if (a === "own-del") { const i = +t.dataset.i; if (i > 0) EG_OWN[side] = egNorm(EG_OWN[side].slice(0, i) + EG_OWN[side].slice(i + 1)); }
+    egOwnRender();
+    const again = $(`[data-eg="${a}"][data-s="${side}"]${a === "own-add" ? `[data-p="${t.dataset.p}"]` : ""}`);
+    if (again && !again.disabled) again.focus();
+    return;
+  }
+  if (a === "own-go") { location.hash = `endgames/any/x-${EG_OWN.a}-${EG_OWN.b}/${t.dataset.w === "draw" ? "draw" : "win"}`; return; }
   if (a === "watch-stop") { egWatchStop(); return; }
   const E = EG;
   if (!E) return;
