@@ -77,16 +77,29 @@ policy violation, any request to another host (other than the endgame tablebase,
 
 ## Endgames
 
-The Endgames section teaches 14 endgames in the order coaches teach them (basic mates, king and pawn, the outside passed pawn,
-queen against pawn, rook endings with Philidor and Lucena, the wrong bishop). Each lesson gives the method, then you play it out
-from many positions (each starting position also mirrored and with the colors swapped) against the
-[Lichess endgame tablebase](https://github.com/lichess-org/lila-tablebase), which knows the result of every position with up to
-seven pieces. After each of your moves the app asks the tablebase about the new position: a move that throws away a win or loses
-a draw is caught, explained (key squares, the opposition, the square of the pawn, the third-rank defence and so on) and taken back.
-Hints go from the idea to the piece to the move. Speed runs time five positions; reviews bring lessons back on a schedule.
+The Endgames section teaches 40 endgames in the order coaches teach them: the basic mates (queen, rook, two bishops, bishop
+and knight), king and pawn (the square, key squares, the opposition, triangulation, pawn races), pawn endings, knights and
+bishops (knight against pawn, the wrong bishop, opposite-colored bishops), rook endings (Lucena, Philidor, Vancura, the
+long-side and back-rank defences, rook against pawns and against minor pieces) and queen endings. Each lesson gives the method,
+then you play it out from many positions (each starting position also mirrored and with the colors swapped, and new positions
+made for you) against the [Lichess endgame tablebase](https://github.com/lichess-org/lila-tablebase), which knows the result
+of every position with up to seven pieces. After each of your moves the app asks the tablebase about the new position: a move
+that throws away a win or loses a draw is caught, explained (key squares, the opposition, the square of the pawn, the
+third-rank defence and so on) and taken back. Hints go from the idea to the piece to the move. Speed runs time five positions;
+reviews bring lessons back on a schedule.
 
-The app sends the tablebase the board position only, one request at a time, waits a minute if Lichess answers "too many
-requests", and keeps answers in the browser so positions it has seen cost nothing.
+The opponent always plays the tablebase's best move: the longest defence when it is losing, the fastest win when you slip, and
+when several moves are equally good, the one that leaves you the fewest good answers.
+
+Every endgame: any material up to seven pieces, from either side. 45 common balances are listed (rook and pawn against rook,
+two pawns against a rook, queen against rook and so on), and Your own takes any pieces you pick. Positions are made by the app
+(see `egMakeFen` in `src/app.html` for the description format) and kept only when the tablebase agrees they have the result
+asked for and only a few moves keep it.
+
+The app sends the tablebase the board position only, one request at a time. Lichess lets a burst of about seventy requests
+through and then about one a second; the app keeps its own count, slows down before that point, and always sends the request
+you are waiting for first (the next position of a set is made in the background). If Lichess still answers "too many
+requests", it waits the full minute Lichess asks for. Answers are kept in the browser, so positions it has seen cost nothing.
 
 ## Privacy
 

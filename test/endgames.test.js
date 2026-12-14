@@ -14,10 +14,15 @@ async function setup(t, { ui = 'v2', width = 1200, before, init } = {}) {
   const seen = await routeTablebase(page.context(), { before });
   await page.goto(origin + '/index.html?ui=' + ui);
   await ready(page);
-  await page.evaluate(() => { const eg = BookRun.eg; eg.setGap(0); eg.setDelay({ practice: 0, review: 0, speed: 0, demo: 20 }); eg.setRandom(() => 0.42); eg.clearCache(); });
-  if (init) { await page.evaluate(init); await page.reload(); await ready(page); await page.evaluate(() => { const eg = BookRun.eg; eg.setGap(0); eg.setDelay({ practice: 0, review: 0, speed: 0, demo: 20 }); eg.setRandom(() => 0.42); }); }
+  await page.evaluate(SWITCHES);
+  await page.evaluate(() => BookRun.eg.clearCache());
+  if (init) { await page.evaluate(init); await page.reload(); await ready(page); await page.evaluate(SWITCHES); }
   return { page, seen };
 }
+// No waiting between requests, no delays, an allowance that never runs out (rate: 1 ms a request), and a seeded random
+// sequence so every run plays the same games.
+const SWITCHES = `(() => { const eg = BookRun.eg; eg.setGap(0); eg.setDelay({ practice: 0, review: 0, speed: 0, demo: 20 }); eg.setPace({ rate: 1, load: 0 });
+  let a = 42; eg.setRandom(() => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }); })()`;
 const nav = (page, hash) => page.evaluate((h) => { location.hash = h; }, hash);
 const phase = (page) => page.evaluate(() => BookRun.eg.E && BookRun.eg.E.phase);
 const until = (page, ...ph) => page.waitForFunction((ph) => !!BookRun.eg.E && ph.includes(BookRun.eg.E.phase), ph);
@@ -52,7 +57,7 @@ test('the Endgames section lists every lesson in teaching order and opens from t
   await page.waitForSelector('[data-testid="eg-card-queen-mate"]');
   const ids = await page.$$eval('.eg-card', (els) => els.map((e) => e.dataset.testid.replace('eg-card-', '')));
   assert.deepEqual(ids, await page.evaluate(() => BookRun.eg.EGD.lessons.map((l) => l.id)));
-  assert.equal(ids.length, 14);
+  assert.equal(ids.length, 40);
   assert.equal(await text(page, 'eg-continue'), 'Start: Queen mate');
   assert.equal(await page.locator('.rail [data-testid="nav-endgames"]').getAttribute('aria-current'), 'page');
   // a lesson: the method, the squares it is about, and Enter starts practice
@@ -255,8 +260,55 @@ test('when Lichess asks for a pause, the trainer waits a moment and carries on',
   await start(page, 'key-squares', 'practice', [KEY]);
   await page.waitForSelector('[data-testid="eg-wait"]');
   assert.match(await text(page, 'eg-wait'), /slow down for a minute/);
+  assert.equal(await page.evaluate(() => BookRun.eg.TB.load), 75, 'its own count is now full too');
   await until(page, 'move');
   assert.equal(n, 2);
+});
+
+test('a request you wait for goes before work done ahead of time, which waits while the count is high', async (t) => {
+  const { page } = await setup(t, { before: () => new Promise((r) => setTimeout(r, 80)) });
+  const order = await page.evaluate(async () => {
+    const eg = BookRun.eg, done = [], bg = { pri: 1 };
+    const fens = ['8/8/8/3k4/5K2/4P3/8/8 w - - 0 1', '3k4/8/8/2K1P3/8/8/8/8 w - - 0 1', '2k5/8/8/1P1K4/8/8/8/8 w - - 0 1'];
+    const ps = fens.map((f, i) => eg.tbProbe(f, bg).then(() => done.push('ahead' + i)));
+    await new Promise((r) => setTimeout(r, 20));
+    await eg.tbProbe('8/8/8/8/4k3/2K5/3P4/8 w - - 0 1').then(() => done.push('now'));
+    await Promise.all(ps);
+    return done;
+  });
+  assert.deepEqual(order, ['ahead0', 'now', 'ahead1', 'ahead2']);
+  // with the count above the mark, work ahead of time waits (here 0.6 s) and a request you wait for does not
+  const timing = await page.evaluate(async () => {
+    const eg = BookRun.eg, t0 = performance.now(), out = {};
+    eg.setPace({ rate: 100, soft: 20, load: 26, at: Date.now() });
+    const a = eg.tbProbe('8/8/8/8/8/2k5/4P3/4K3 w - - 0 1', { pri: 1 }).then(() => { out.ahead = performance.now() - t0; });
+    await eg.tbProbe('8/8/8/8/8/5k2/3P4/3K4 w - - 0 1').then(() => { out.now = performance.now() - t0; });
+    await a;
+    return out;
+  });
+  assert.ok(timing.now < 400, 'no wait: ' + timing.now);
+  assert.ok(timing.ahead > 500, 'waited: ' + timing.ahead);
+});
+
+test('close to the limit, requests slow to one a second, and the opponent stops looking ahead', async (t) => {
+  const { page, seen } = await setup(t);
+  // past the hard mark by 4: the next request waits about 4 x 100 ms
+  const ms = await page.evaluate(async () => {
+    const eg = BookRun.eg; eg.setPace({ rate: 100, hard: 48, load: 52, at: Date.now() });
+    const t0 = performance.now(); await eg.tbProbe('8/8/8/8/1k6/8/2P5/2K5 w - - 0 1'); return performance.now() - t0;
+  });
+  assert.ok(ms > 300, 'paced: ' + ms);
+  // the opponent's look-ahead: with room it asks about its candidates; without, it plays its best move straight away
+  const moveCost = async (load) => {
+    await page.evaluate((load) => { BookRun.eg.setPace({ rate: 1e9, load, at: Date.now() }); return BookRun.eg.clearCache(); }, load);
+    await start(page, 'key-squares', 'practice', ['8/8/8/3k4/5K2/4P3/8/8 w - - 0 1']);
+    await until(page, 'move');
+    const n0 = seen.length;
+    await play(page, 'f4f5');
+    return seen.length - n0;
+  };
+  assert.ok((await moveCost(0)) > 1, 'looks ahead');
+  assert.equal(await moveCost(40), 1, 'only the position after your move');
 });
 
 test('without a connection the trainer says so, and Try again picks up where it stopped', async (t) => {
@@ -409,4 +461,160 @@ test('Watch it played: the lesson example is played out with the lesson squares 
   await page.waitForFunction(() => /That's the method\.$/.test(document.querySelector('#eg-cap').textContent), null, { timeout: 20000 });
   assert.match(await page.evaluate(() => BookRun.App.main.cg.getFen()), /Q/);
   assert.equal(await page.getByTestId('eg-watch').textContent(), 'Watch again');
+});
+
+test('the opponent picks, among its equally good moves, the one that leaves you the fewest good answers', async (t) => {
+  const { page } = await setup(t);
+  // after 1.f5 Black's longest defences are Kc5, Kc6 and Kd6; only Kd6 leaves White just three winning moves
+  await start(page, 'key-squares', 'practice', ['8/8/8/3k4/5K2/4P3/8/8 w - - 0 1']);
+  await until(page, 'move');
+  await play(page, 'f4f5');
+  assert.equal(await page.evaluate(() => BookRun.eg.E.line[1].san), 'Kd6');
+  // and here Ke8 leaves a single winning move, Kc8 three
+  await start(page, 'key-squares', 'practice', ['3k4/8/8/2K1P3/8/8/8/8 w - - 0 1']);
+  await until(page, 'move');
+  await play(page, 'c5d6');
+  assert.equal(await page.evaluate(() => BookRun.eg.E.line[1].san), 'Ke8');
+});
+
+test('answers are kept in this browser: a position seen before needs no request, even offline', async (t) => {
+  let blocked = false;
+  const { page, seen } = await setup(t, { before: () => (blocked ? 'abort' : undefined) });
+  await start(page, 'key-squares', 'practice', [KEY]);
+  await until(page, 'move');
+  await page.waitForTimeout(1500);                       // answers are written in small batches
+  await page.reload();
+  await ready(page);
+  await page.evaluate(SWITCHES);
+  blocked = true;
+  const before = seen.length;
+  await start(page, 'key-squares', 'practice', [KEY]);
+  await until(page, 'move');
+  assert.equal(seen.length, before, 'no new request');
+  assert.ok((await page.evaluate(() => BookRun.eg.TB.hits)) >= 1);
+});
+
+test('the board draws itself again if it ever keeps an old size (pieces spread past its edge)', async (t) => {
+  const { page } = await setup(t);
+  await nav(page, 'endgames/queen-mate');
+  await page.waitForSelector('[data-testid="eg-lesson-title"]');
+  const check = () => page.evaluate(() => {
+    const cg = BookRun.App.main.cg, w = cg.state.dom.elements.container.getBoundingClientRect().width, sq = w / 8;
+    // every piece must sit on a square of the board as drawn
+    return [...document.querySelectorAll('#main-board piece')].every((p) => { const m = /translate\(([\d.]+)px, ([\d.]+)px\)/.exec(p.style.transform); return m && +m[1] < w - sq / 2 && +m[2] < w - sq / 2 && Math.abs((+m[1] / sq) - Math.round(+m[1] / sq)) < 0.02; });
+  });
+  assert.ok(await check());
+  // what the screenshot showed: chessground holding on to a measurement 40% too big
+  await page.evaluate(() => {
+    const st = BookRun.App.main.cg.state, real = st.dom.elements.container.getBoundingClientRect();
+    const fake = { left: real.left, top: real.top, width: real.width * 1.4, height: real.height * 1.4, right: real.right, bottom: real.bottom, x: real.x, y: real.y };
+    st.dom.bounds = Object.assign(() => fake, { clear() {} });
+    for (const p of document.querySelectorAll('#main-board piece')) {
+      const m = /translate\(([\d.]+)px, ([\d.]+)px\)/.exec(p.style.transform);
+      if (m) p.style.transform = `translate(${m[1] * 1.4}px, ${m[2] * 1.4}px)`;
+    }
+  });
+  assert.equal(await check(), false, 'the pieces are now drawn in the wrong places');
+  await page.evaluate(() => { document.querySelector('.eg-lesson .board-frame').style.width = '420px'; });
+  await page.waitForFunction(() => {
+    const cg = BookRun.App.main.cg, w = cg.state.dom.elements.container.getBoundingClientRect().width;
+    return Math.abs(cg.state.dom.bounds().width - w) < 1;
+  });
+  assert.ok(await check(), 'drawn again in the right places');
+});
+
+test('made positions follow their description: right pieces, pawns where they belong, legal, you to move', async (t) => {
+  const { page } = await setup(t);
+  const bad = await page.evaluate(() => {
+    const eg = BookRun.eg, C = BookRun.Chess, out = [];
+    const specs = [];
+    for (const L of eg.EGD.lessons) if (L.gen) specs.push([L.id, L.gen]);
+    for (const M of eg.EGD.any) for (const w of ['win', 'draw']) if (M[w === 'win' ? 'win' : 'hold'] !== false) specs.push([`${M.id}/${w}`, eg.egAnyLesson(M, w).gen]);
+    for (const [id, spec] of specs) {
+      for (let k = 0; k < 12; k++) {
+        const fen = eg.egMakeFen(spec);
+        if (!fen) { out.push(id + ': nothing made'); break; }
+        let ch; try { ch = new C(fen); } catch (e) { out.push(id + ' illegal ' + fen); continue; }
+        const pcs = fen.split(' ')[0].replace(/[1-8/]/g, '');
+        const want = (spec.me + spec.op.toLowerCase()).split('').sort().join('');
+        if (pcs.split('').sort().join('') !== want) out.push(`${id} pieces ${pcs} ${fen}`);
+        if (ch.turn() !== 'w' || ch.isGameOver() || ch.inCheck()) out.push(id + ' not a fresh start ' + fen);
+        if (/[Pp]/.test(fen.split(' ')[0].split('/')[0] + fen.split(' ')[0].split('/')[7])) out.push(id + ' pawn on a back rank ' + fen);
+      }
+    }
+    // a few rules, checked on many tries
+    const vanc = eg.EG_BY.vancura.gen;
+    for (let k = 0; k < 40; k++) {
+      const f = eg.egMakeFen(vanc), b = f.split(' ')[0].split('/');
+      const file = (row, ch) => { let x = 0; for (const c of row) { if (/\d/.test(c)) x += +c; else { if (c === ch) return x; x++; } } return -1; };
+      const pRow = b.findIndex((r) => r.includes('p')), rRow = b.findIndex((r) => r.includes('r'));
+      if (file(b[pRow], 'p') !== 0 || file(b[rRow], 'r') !== 0 || !(rRow > pRow)) out.push('vancura rule ' + f);
+    }
+    return out;
+  });
+  assert.deepEqual(bad, []);
+});
+
+test('Every endgame: any material, both sides, with positions made and checked for you', async (t) => {
+  const { page } = await setup(t);
+  await nav(page, 'endgames');
+  await page.waitForSelector('[data-testid="eg-mat-RP-R"]');
+  const n = await page.locator('.eg-mat').count();
+  assert.equal(n, await page.evaluate(() => BookRun.eg.EGD.any.length));
+  assert.ok(n >= 40);
+  assert.equal(await page.locator('[data-testid="eg-mat-RP-R"] .eg-mat-pcs piece').count(), 3);
+  // king and pawn against king, the winning side: five made positions, each a real test
+  await page.getByTestId('eg-any-P-K-win').click();
+  await page.waitForFunction(() => location.hash === '#endgames/any/P-K/win');
+  let tests = 0;
+  for (let i = 0; i < 5; i++) {
+    await until(page, 'move');
+    const info = await page.evaluate(async () => { const E = BookRun.eg.E, P = await BookRun.eg.tbProbe(E.chess.fen()); return { good: P.moves.filter((m) => -BookRun.eg.tbOut(m.cat) >= 1).length, out: BookRun.eg.tbOut(P.cat) }; });
+    assert.equal(info.out, 1, 'every one a win');
+    if (info.good <= 3) tests++;
+    await solve(page);
+    await page.keyboard.press('Enter');
+  }
+  assert.ok(tests >= 3, `most of them real tests, with only a few winning moves (${tests} of 5)`);
+  await until(page, 'done');
+  assert.equal(await text(page, 'eg-sum'), '5 of 5 won');
+  assert.equal((await rec(page, 'any-P-K-win')).won, 5);
+  // the other side: hold the draw
+  await nav(page, 'endgames/any/P-K/draw');
+  await until(page, 'move');
+  assert.match(await text(page, 'eg-goal'), /Hold the draw/);
+  await solve(page);
+  assert.match(await text(page, 'eg-won'), /^Draw (held|secured)$/);
+});
+
+test('Your own: any pieces on each side, played from either side, and a plain answer when a result never comes up', async (t) => {
+  const { page } = await setup(t);
+  await nav(page, 'endgames');
+  await page.waitForSelector('[data-testid="eg-own"]');
+  assert.equal(await text(page, 'eg-own-name'), 'Rook and two pawns against rook');
+  // seven pieces at most, kings included
+  await page.getByTestId('eg-own-add-b-P').click();
+  assert.equal(await text(page, 'eg-own-name'), 'Rook and two pawns against rook and pawn');
+  assert.ok(await page.getByTestId('eg-own-add-a-Q').isDisabled());
+  // down to king and pawn against king
+  for (const [side, i] of [['a', 1], ['a', 1], ['b', 1], ['b', 1]]) await page.getByTestId(`eg-own-del-${side}-${i}`).click();
+  assert.equal(await text(page, 'eg-own-name'), 'Pawn against king');
+  await page.getByTestId('eg-own-win').click();
+  await page.waitForFunction(() => location.hash === '#endgames/any/x-KP-K/win');
+  await until(page, 'move');
+  assert.match(await text(page, 'eg-goal'), /Win\./);
+  await solve(page);
+  // holding against a queen: no position is ever a draw, and the trainer says so
+  await nav(page, 'endgames/any/x-KQ-K/draw');
+  await until(page, 'error');
+  assert.equal(await text(page, 'eg-error'), 'None of the 8 positions Book Run made had the result you asked for: with best play this material is almost always lost for the side you play. Try Win instead.');
+  // against a bare king the task is to give mate, from a position that takes a while
+  await nav(page, 'endgames/any/x-KQ-K/win');
+  await until(page, 'move');
+  assert.match(await text(page, 'eg-goal'), /Give checkmate\./);
+  assert.ok((await page.evaluate(() => Math.abs(BookRun.eg.E.dtm0))) >= 15);
+  // back on the Endgames page the builder shows the last material played
+  await nav(page, 'endgames');
+  await page.waitForSelector('[data-testid="eg-own"]');
+  assert.equal(await text(page, 'eg-own-name'), 'Queen against king');
 });

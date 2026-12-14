@@ -181,7 +181,7 @@ main { max-width: 1320px; margin: 0 auto; padding: clamp(16px, 3vw, 32px); }
 .p-learned { background: #2b8a5f; }
 .p-due { background: var(--gold); }
 .p-learning { background: var(--learn); }
-.counts { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--mute); margin: 10px 0 14px; font-variant-numeric: tabular-nums; }
+.counts { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--mute); margin: 10px 0 14px; }
 .counts .due { color: var(--gold); }
 .counts b { color: var(--chalk); font-family: var(--font-mono); font-weight: 500; font-size: 12px; }
 .card-actions { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -1359,7 +1359,7 @@ body[data-ui="v2"] .orientation-black .ranks :nth-child(odd), body[data-ui="v2"]
 .eg-h { margin: 6px 0 0; font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--mute); }
 .eg-method { margin: 0; padding-left: 22px; display: grid; gap: 9px; line-height: 1.55; max-width: 62ch; }
 .eg-method li::marker { color: var(--gold); font-weight: 700; }
-.eg-cap { margin: 0; min-height: 1.4em; color: var(--mute); font-size: 13px; text-align: center; font-variant-numeric: tabular-nums; }
+.eg-cap { margin: 0; min-height: 1.4em; color: var(--mute); font-size: 13px; text-align: center; }
 .eg-watch { display: flex; justify-content: center; }
 .eg-watch svg, .eg-cta svg, .tools .btn svg { width: 16px; height: 16px; }
 .eg-pn { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 6px 0 0; font-size: 14px; }
@@ -1414,6 +1414,34 @@ body[data-ui="v2"][data-view="egplay"] .top-stats .due-chip, body[data-ui="v2"][
 }
 @media (max-width: 960px) { .eg-top { grid-template-columns: minmax(0, 1fr); } .eg-go { justify-content: flex-start; } }
 @media (max-width: 560px) { .eg-stats { gap: 18px; } .eg-stats .num { font-size: 22px; } .eg-tools .btn kbd { display: none; } }
+
+.eg-any .eg-intro { margin: 0 0 12px; }
+.eg-any-go { margin: 0 0 6px; }
+.eg-fam { margin: 18px 0 8px; font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--mute); }
+.eg-mats { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 8px; }
+.eg-mat { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); }
+.eg-mat-pcs.cg-wrap { position: static; display: inline-flex; align-items: center; min-width: 70px; width: auto; height: auto; }
+.eg-mat-pcs piece { position: static; display: inline-block; width: 22px; height: 22px; background-size: cover; transform: none; }
+.eg-mat-pcs i { font-style: normal; font-size: 11px; color: var(--mute); margin: 0 3px; }
+.eg-mat-n { font-size: 14px; line-height: 1.3; }
+.eg-mat-c { font-size: 12px; color: var(--mute); white-space: nowrap; }
+.eg-mat-b { display: flex; gap: 6px; }
+@media (max-width: 420px) { .eg-mats { grid-template-columns: minmax(0, 1fr); } }
+.eg-own { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); padding: 4px 12px 12px; margin: 10px 0 4px; }
+.eg-own .eg-fam { margin-top: 10px; }
+.eg-own .meta { margin: 0 0 6px; }
+.eg-own-row { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; margin: 6px 0; }
+.eg-own-k { min-width: 88px; font-size: 13px; color: var(--mute); }
+.eg-own-pcs.cg-wrap, .eg-own-adds.cg-wrap { position: static; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 3px; width: auto; height: auto; min-height: 32px; }
+.eg-own-pcs piece, .eg-own-adds piece { position: static; display: block; width: 26px; height: 26px; background-size: cover; transform: none; }
+.eg-own-pc, .eg-own-add { padding: 2px; border: 1px solid transparent; border-radius: 8px; background: none; cursor: pointer; line-height: 0; }
+.eg-own-pc:hover, .eg-own-pc:focus-visible { border-color: var(--line); background: var(--bg); }
+.eg-own-add { border-color: var(--line); }
+.eg-own-add:disabled { opacity: 0.35; cursor: default; }
+.eg-own-adds { margin-left: auto; }
+.eg-own-go { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; margin: 10px 0 0; }
+.eg-own-n { font-size: 14px; font-weight: 600; flex: 1 1 220px; }
+.eg-own-c { font-size: 12px; color: var(--mute); }
 </style>
 </head>
 <body>
@@ -2613,6 +2641,35 @@ class Board {
         },
       },
     });
+    // A safety net: chessground re-measures when the board's size changes, but if it ever keeps an old size, pieces and
+    // marked squares are drawn in the wrong places (spread past the board's edge). Whenever the size changes, check.
+    if ("ResizeObserver" in window) {
+      this._ro = new ResizeObserver(() => { cancelAnimationFrame(this._raf); this._raf = requestAnimationFrame(() => this.heal()); });
+      this._ro.observe(el);
+    }
+  }
+  // Draw the board again from scratch if a piece or a marked square is not where the board's real size puts it (chessground
+  // can keep an old size: pieces then spill over the edge). Most resizes are handled by chessground itself, and nothing is redrawn.
+  heal(force) {
+    try {
+      const st = this.cg.state, els = st.dom.elements;
+      if (!els.container.isConnected || !els.container.getBoundingClientRect().width) return;
+      st.dom.bounds.clear();
+      if (force || this.misplaced()) this.cg.redrawAll();
+    } catch {}
+  }
+  misplaced() {
+    const st = this.cg.state, board = st.dom.elements.board, sq = board.getBoundingClientRect().width / 8, white = st.orientation === "white";
+    if (!sq) return false;
+    for (const el of board.querySelectorAll("piece, square")) {
+      const k = el.cgKey;
+      if (!k || el.cgAnimating || el.cgDragging || el.classList.contains("dragging") || el.classList.contains("ghost")) continue;
+      const m = /translate\(\s*(-?[\d.]+)px\s*,\s*(-?[\d.]+)px/.exec(el.style.transform);
+      if (!m) continue;
+      const f = k.charCodeAt(0) - 97, r = k.charCodeAt(1) - 49;
+      if (Math.abs(+m[1] - (white ? f : 7 - f) * sq) > 2 || Math.abs(+m[2] - (white ? 7 - r : r) * sq) > 2) return true;
+    }
+    return false;
   }
   // Chessground remembers where the board sits on the page until the window scrolls or resizes.
   // If something above the board appears or goes away, clicks would land on the wrong square, so
@@ -2647,14 +2704,14 @@ class Board {
   // Forget a selected piece, a piece being dragged or a queued premove.
   reset() { try { this.cg.cancelPremove(); this.cg.cancelMove(); } catch {} }
   speed(ms) { this.cg.set({ animation: { duration: ms } }); }
-  mark(list) { clearTimeout(this._ft); this.cg.set({ highlight: { custom: new Map((list || []).map((x) => [x.sq, "hl-" + x.color])) } }); }
+  mark(list) { clearTimeout(this._ft); this.rebound(); this.cg.set({ highlight: { custom: new Map((list || []).map((x) => [x.sq, "hl-" + x.color])) } }); }
   arrows(list) { this.cg.setAutoShapes(list || []); }
   flash(sq, cls, ms = 420) {
     this.cg.set({ highlight: { custom: new Map([[sq, cls]]) } });
     clearTimeout(this._ft);
     this._ft = setTimeout(() => { try { this.cg.set({ highlight: { custom: new Map() } }); } catch {} }, ms);
   }
-  destroy() { clearTimeout(this._ft); try { this.cg.destroy(); } catch {} }
+  destroy() { clearTimeout(this._ft); cancelAnimationFrame(this._raf); try { if (this._ro) this._ro.disconnect(); this.cg.destroy(); } catch {} }
 }
 // An arrow on the board for a move.
 const arrowFor = (n, brush) => ({ orig: n.from, dest: n.to, brush });
@@ -3741,6 +3798,7 @@ function route() {
   else if (id === "road") showRoad();
   else if (id === "endgames") showEndgames();
   else if (id === "endgames/review") egStartReview();
+  else if (id.startsWith("endgames/any/")) { const [, , mid, w] = id.split("/"); egStartAny(mid, w); }
   else if (id.startsWith("endgames/")) { const [, lid, mode] = id.split("/"); if (mode === "practice" || mode === "speed") egStart(lid, mode); else showEgLesson(lid); }
   else if (id.startsWith("find/")) showPreview(id.slice(5));
   else if (id.startsWith("why/")) { const [, cid, li, ply] = id.split("/"); showWhy(cid, +li, +ply); }
@@ -8635,11 +8693,11 @@ const EG_BY = Object.fromEntries(EGD.lessons.map((l) => [l.id, l]));
 const EG_SET = 5;                         // positions in a practice set or a speed run
 const EG_PENALTY = 10000;                 // a mistake in a speed run adds ten seconds
 const EG_TOP = 5, EG_DAYS = [0, 1, 3, 7, 16, 35];   // levels, and the days until the next review at each one
-const EG_DEMO = { KQk: "8/8/8/3k4/8/8/8/K5Q1 w - - 0 1", KRk: "8/8/8/3k4/8/8/8/K5R1 w - - 0 1" };
+const EG_DEMO = { KQk: "8/8/8/3k4/8/8/8/K5Q1 w - - 0 1" };
 const EG_RECENT = [];                     // starting positions shown lately, so a new set starts with others
 let EG = null, EGW = null;                // the endgame being played, and the one being shown on a lesson page
 let egRand = Math.random;
-const egDelay = { practice: 450, review: 450, speed: 140, demo: 1100 };
+const egDelay = { practice: 320, review: 320, speed: 100, demo: 900 };
 
 /* ---------- small helpers ---------- */
 const egSleep = (ms) => new Promise((r) => setTimeout(r, Math.max(0, ms)));
@@ -8691,27 +8749,129 @@ function egVariants(L) {
 }
 // n positions for a set: different starting positions first, ones not seen lately first.
 function egPick(L, n, avoid = []) {
-  if (L.gen) return Array.from({ length: n }, () => ({ gen: L.gen }));
+  if (L.gen && !(L.seeds && L.seeds.length)) return Array.from({ length: n }, () => ({ gen: L.gen }));
+  // a made position costs Lichess a few requests, a checked one only one: mix in made ones, fewer when the list is long
+  const share = L.seeds && L.seeds.length >= 8 ? 0.25 : 0.4;
+  if (L.gen) return egPickSeeds(L, n, avoid).map((v) => (egRand() < share ? { gen: L.gen, alt: v.fen } : v));
+  return egPickSeeds(L, n, avoid);
+}
+function egPickSeeds(L, n, avoid) {
   const all = egShuffle(egVariants(L).filter((v) => !avoid.includes(v.fen))).sort((a, b) => EG_RECENT.includes(a.fen) - EG_RECENT.includes(b.fen));
   const out = [], seeds = new Set();
   for (const v of all) if (out.length < n && !seeds.has(v.seed)) { out.push(v); seeds.add(v.seed); }
   for (const v of all) if (out.length < n && !out.includes(v)) out.push(v);
   return out;
 }
-// A random position for the queen or rook mate: the lone king near the middle, your king away from it, nothing hanging.
-function egGenFen(kind) {
-  for (let k = 0; k < 400; k++) {
-    const bk = egS(2 + Math.floor(egRand() * 4), 2 + Math.floor(egRand() * 4)), wk = egS(Math.floor(egRand() * 8), Math.floor(egRand() * 8)), pc = egS(Math.floor(egRand() * 8), Math.floor(egRand() * 8));
-    if (new Set([bk, wk, pc]).size < 3 || egD(wk, bk) < 3 || egD(pc, bk) < 2) continue;
-    const sq = new Array(64).fill(null);
-    sq[egF(bk) + 8 * egR(bk)] = "k"; sq[egF(wk) + 8 * egR(wk)] = "K"; sq[egF(pc) + 8 * egR(pc)] = kind === "KQk" ? "Q" : "R";
-    const fen = `${egBoardFen(sq)} w - - 0 1`;
-    try { if (new Chess(fen.replace(" w ", " b ")).inCheck() || !new Chess(fen).moves().length) continue; } catch { continue; }
+/* ---------- making new positions ----------
+   A lesson (and every entry of the Every endgame trainer) can describe its positions instead of listing them:
+     gen: { me: "KR", op: "KPP", want: "win" | "draw", at: { "op.P1": { rank: [5, 6] }, ... }, good: 3, len: 8 }
+   "me" plays White here and moves first (the colors are swapped half the time afterwards, and the board mirrored). Pieces are
+   labelled by side and letter, numbered when a letter repeats: me.K, me.R, op.P1, op.P2. Rules for a piece, all optional:
+     rank [a, b]  ranks counted from its own side (1 = its back rank)       file [a, b]  files 1 to 8 (a to h)
+     sq [...]     only these squares                                       near [label, n] / far [label, n]  at most / at least n king moves away
+     front [label, a, b]  on that pawn's file, a to b squares ahead of it (the way the pawn moves)
+     pawn [label, "connected" | "protects" | "apart", n]  beside it, guarding it from behind, or n (2) files or more away
+     color "light" | "dark" | [label, "same" | "opposite"]  the square color of a bishop
+   passed: [labels] pawns that no enemy pawn can stop. order: [labels] the placing order (else pawns, the defending king,
+   pieces, your king). Every position made is checked with the tablebase: it must have the result wanted, only a few of your
+   moves may keep that result (good, default 3 for a win, 2 for a draw), and a win must not be over too soon (len, in plies). */
+function egLabels(str, side) {
+  const count = {}, seen = {};
+  for (const t of str) count[t] = (count[t] || 0) + 1;
+  return [...str].map((t) => { seen[t] = (seen[t] || 0) + 1; return { t, side, label: `${side}.${count[t] > 1 ? t + seen[t] : t}` }; });
+}
+function egRule(c, i, pos) {
+  const f = i % 8, r = (i - f) / 8, fr = (j) => [j % 8, (j - (j % 8)) / 8];
+  const dir = (l) => (l.startsWith("me") ? 1 : -1), at = (l) => pos[l];   // a rule about a piece not placed yet is skipped
+  const dist = (j) => { const [fj, rj] = fr(j); return Math.max(Math.abs(f - fj), Math.abs(r - rj)); };
+  if (c.near && at(c.near[0]) != null && dist(at(c.near[0])) > c.near[1]) return false;
+  if (c.far && at(c.far[0]) != null && dist(at(c.far[0])) < c.far[1]) return false;
+  if (c.front && at(c.front[0]) != null) { const [fj, rj] = fr(at(c.front[0])), k = (r - rj) * dir(c.front[0]); if (f !== fj || k < c.front[1] || k > c.front[2]) return false; }
+  if (c.pawn && at(c.pawn[0]) != null) {
+    const [fj, rj] = fr(at(c.pawn[0])), df = Math.abs(f - fj), how = c.pawn[1];
+    if (how === "connected" && !(df === 1 && Math.abs(r - rj) <= 1)) return false;
+    if (how === "protects" && !(df === 1 && r - rj === -dir(c.pawn[0]))) return false;
+    if (how === "apart" && df < (c.pawn[2] || 2)) return false;
+  }
+  if (c.color) {
+    const dark = (f + r) % 2 === 0;
+    if (c.color === "dark" && !dark) return false;
+    if (c.color === "light" && dark) return false;
+    if (Array.isArray(c.color) && at(c.color[0]) != null) { const [fj, rj] = fr(at(c.color[0])); if ((c.color[1] === "same") !== (dark === ((fj + rj) % 2 === 0))) return false; }
+  }
+  return true;
+}
+function egIsPassed(board, i, color) {
+  const f = i % 8, r = (i - f) / 8, enemy = color === "w" ? "p" : "P";
+  for (let ff = Math.max(0, f - 1); ff <= Math.min(7, f + 1); ff++)
+    for (let rr = color === "w" ? r + 1 : r - 1; rr >= 0 && rr <= 7; rr += color === "w" ? 1 : -1) if (board[rr * 8 + ff] === enemy) return false;
+  return true;
+}
+// One random position that follows the description (not yet checked with the tablebase), White to move. Null if none fits.
+function egMakeFen(spec) {
+  const all = [...egLabels(spec.me, "me"), ...egLabels(spec.op, "op")], at = spec.at || {};
+  const tier = (p) => (p.t === "P" ? 0 : p.t === "K" ? (p.side === "op" ? 1 : 3) : 2);
+  const order = spec.order ? spec.order.map((l) => all.find((p) => p.label === l)).filter(Boolean).concat(all.filter((p) => !spec.order.includes(p.label))) : all.slice().sort((a, b) => tier(a) - tier(b));
+  for (let attempt = 0; attempt < 300; attempt++) {
+    const board = new Array(64).fill(null), pos = {};
+    let ok = true;
+    for (const p of order) {
+      const c = at[p.label] || {}, cand = [];
+      for (let i = 0; i < 64; i++) {
+        if (board[i]) continue;
+        const f = i % 8, r = (i - f) / 8, rel = p.side === "me" ? r + 1 : 8 - r;
+        if (p.t === "P" && (rel < 2 || rel > 7)) continue;
+        if (c.rank && (rel < c.rank[0] || rel > c.rank[1])) continue;
+        if (c.file && (f + 1 < c.file[0] || f + 1 > c.file[1])) continue;
+        if (c.sq && !c.sq.includes(egS(f, r))) continue;
+        if (egRule(c, i, pos)) cand.push(i);
+      }
+      if (!cand.length) { ok = false; break; }
+      const i = egAny(cand);
+      board[i] = p.side === "me" ? p.t : p.t.toLowerCase();
+      pos[p.label] = i;
+    }
+    if (!ok || (spec.passed && !spec.passed.every((l) => pos[l] != null && egIsPassed(board, pos[l], l.startsWith("me") ? "w" : "b")))) continue;
+    const fen = `${egBoardFen(board)} w - - 0 1`;
+    try { const ch = new Chess(fen); if (new Chess(fen.replace(" w ", " b ")).inCheck() || ch.isGameOver() || ch.inCheck()) continue; } catch { continue; }
     return fen;
   }
-  return EG_DEMO[kind];
+  return null;
 }
-const egDemoFen = (L) => (L.gen ? EG_DEMO[L.gen] : L.seeds[0]);
+const egLen = (S) => (S.dtm != null ? Math.abs(S.dtm) : S.dtz != null ? Math.abs(S.dtz) : 0);
+// A position made to the description and checked with the tablebase (a few tries, each one request). Mates (long) keep the
+// try that takes longest; otherwise the first that has the result and only a few good moves, else the closest one.
+async function egGenerate(spec, job = TB_NOW) {
+  const want = spec.want === "draw" ? 0 : 1, most = spec.good ?? (want ? 3 : 2), len = spec.len ?? (want ? 6 : 0), tries = spec.tries ?? 10;
+  let keep = null;
+  const outs = { 1: 0, 0: 0, "-1": 0 };
+  for (let k = 0, made = 0; k < tries; made++) {
+    let fen = egMakeFen(spec);
+    if (!fen) { k++; continue; }
+    if (!spec.takes && made < 60 && egHangs(fen)) continue;   // free to throw away: no request spent on it
+    k++;
+    if (spec.mirror !== false && egRand() < 0.5) fen = egTransform(fen, true, false);
+    if (settings().egColors !== "white" && egRand() < 0.5) fen = egTransform(fen, false, true);
+    const S0 = await tbProbe(fen, job);
+    outs[tbOut(S0.cat)]++;
+    if (tbOut(S0.cat) !== want || !S0.moves.length) continue;
+    const good = S0.moves.filter((m) => -tbOut(m.cat) >= want), dist = want ? egLen(S0) : 99;
+    const caps = new Set(new Chess(fen).moves({ verbose: true }).filter((m) => m.captured).map(egUci));
+    const trivial = want === 1 && !spec.takes && good.every((m) => caps.has(m.uci));
+    const score = spec.long ? -dist : good.length + (trivial ? 20 : 0) + (dist < len ? 10 : 0);
+    if (!keep || score < keep.score) keep = { fen, S0, score };
+    if (spec.long ? dist >= len : !trivial && good.length <= most && dist >= len) return { fen, S0 };
+  }
+  if (keep) return keep;
+  throw Object.assign(new TbError("none"), { outs, want });
+}
+// Something there for the taking (the side to move captures a piece nothing guards, or one worth more than the capturer):
+// the position tests nothing, so it is thrown away before the tablebase is asked.
+function egHangs(fen) {
+  const ch = new Chess(fen), guard = egAttacked(ch, egOther(ch.turn()));
+  return ch.moves({ verbose: true }).some((m) => m.captured && (!guard.has(m.to) || (EG_VAL[m.captured] || 0) > (EG_VAL[m.piece] || 0)));
+}
+const egDemoFen = (L) => L.demo || (L.seeds && L.seeds[0]) || (L.gen && egMakeFen(L.gen)) || EG_DEMO.KQk;
 
 /* ---------- concepts: the squares a lesson is about ---------- */
 // The key squares of a pawn: reach one with your king and the pawn queens, whoever is to move.
@@ -8793,6 +8953,15 @@ function egMarks(L, chess) {
     const passed = pawns.filter((p) => p.color === me && !pawns.some((q) => q.color !== me && Math.abs(egF(q.square) - egF(p.square)) <= 1 && (me === "w" ? egR(q.square) > egR(p.square) : egR(q.square) < egR(p.square))));
     if (passed.length && them) { add([passed.sort((a, b) => Math.abs(egF(b.square) - egF(them)) - Math.abs(egF(a.square) - egF(them)))[0].square], "Y"); label = "Gold: your outside passed pawn"; }
   } else if (L.id === "queen-mate" || L.id === "rook-mate") { add(egBox(chess), "B"); label = "Blue: the box the lone king can still move in"; }
+  else if (L.id === "bishop-knight-mate" || L.id === "rook-vs-bishop") {
+    const B = pcs.find((p) => p.type === "b");
+    if (B) {
+      const dark = (egF(B.square) + egR(B.square)) % 2 === 0, same = L.id === "bishop-knight-mate";
+      add((dark === same ? ["a1", "h8"] : ["a8", "h1"]), "G");
+      label = same ? "Green: the corners where the mate works (your bishop's color)" : "Green: the safe corners (not the bishop's color)";
+    }
+  } else if (L.id === "back-rank-defence" && P) { add(row(P.color === "w" ? 7 : 0), "B"); label = "Blue: the defender's back rank"; }
+  else if (L.id === "vancura" && P) { add(row(egR(P.square)), "B"); label = "Blue: the rank where the defending rook attacks the pawn"; }
   return { marks, label };
 }
 
@@ -8812,10 +8981,27 @@ const egGoalWord = (L) => ({ mate: "Mate", win: "Win", draw: "Draw", auto: "Win 
 function egWhen(ts) { const d = Math.round((dayStart(ts) - dayStart(now())) / DAY); return d <= 0 ? "today" : d === 1 ? "tomorrow" : `in ${d} days`; }
 
 /* ---------- the Lichess tablebase: the judge and the opponent ----------
-   One request at a time, a pause between requests, and a full minute's wait after "too many requests" (HTTP 429), as
-   the Lichess API asks. Answers are kept in memory and in this browser, so positions you have seen before cost nothing.
+   One request at a time, as the Lichess API asks. Lichess lets a burst of about seventy requests through and then about one
+   a second; past that it answers "too many requests" (HTTP 429), and Book Run then waits the full minute Lichess asks for.
+   So that it never gets there, Book Run keeps its own count (one more for each request, one less each second, kept in this
+   browser across reloads) and paces itself: work done ahead of time waits while the count is up, the opponent stops looking
+   ahead, and past that requests slow to one a second. A request someone is waiting for always goes first.
+   Answers are kept in memory and in this browser, so positions you have seen before cost nothing.
    Only the position (a FEN) is sent: no account, no progress, nothing about you. */
-const TB = { hosts: ["https://tablebase.lichess.org", "https://tablebase.lichess.ovh"], host: 0, mem: new Map(), chain: Promise.resolve(), last: 0, gap: 400, until: 0, wait: 60000, n: 0, disk: null, timer: 0 };
+const TB = { hosts: ["https://tablebase.lichess.org", "https://tablebase.lichess.ovh"], host: 0, mem: new Map(), q: [], busy: false, later: 0,
+  last: 0, gap: 20, until: 0, wait: 60000, n: 0, hits: 0, load: 0, at: 0, rate: 1000, soft: 20, look: 32, hard: 48, full: 75, hot: 0, calm: 1500 };
+const TB_NOW = Object.freeze({ pri: 0 });          // someone is waiting for the answer (work ahead of time passes { pri: 1 })
+const tbLoad = (t = Date.now()) => Math.max(0, TB.load - (t - TB.at) / TB.rate);
+function tbCount(n) {
+  const t = Date.now();
+  TB.load = n == null ? TB.full : Math.min(TB.full, tbLoad(t) + n);
+  TB.at = t;
+  try { localStorage.setItem("bookrun.local.tb", JSON.stringify([Math.round(TB.load * 10) / 10, t])); } catch {}
+}
+try {
+  const s = JSON.parse(localStorage.getItem("bookrun.local.tb") || "null");
+  if (Array.isArray(s) && Number.isFinite(s[0]) && Number.isFinite(s[1]) && s[1] <= Date.now()) { TB.load = Math.min(TB.full, Math.max(0, s[0])); TB.at = s[1]; }
+} catch {}
 const TB_WIN = new Set(["win", "syzygy-win", "maybe-win"]), TB_LOSS = new Set(["loss", "syzygy-loss", "maybe-loss"]);
 // The result for the side to move: 1 a win, 0 a draw, -1 a loss. A "cursed" win can't be forced within the 50-move rule: a draw.
 const tbOut = (cat) => (TB_WIN.has(cat) ? 1 : TB_LOSS.has(cat) ? -1 : 0);
@@ -8828,49 +9014,99 @@ function tbClean(j) {
     moves: j.moves.filter((m) => m && typeof m.uci === "string" && /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(m.uci) && typeof m.category === "string")
       .map((m) => ({ uci: m.uci, cat: m.category, dtz: num(m.dtz), dtm: num(m.dtm), zero: !!m.zeroing, mate: !!m.checkmate })) };
 }
-async function tbDisk() {
-  if (TB.disk) return TB.disk;
-  let d = null;
-  try { d = await idbGet("tb-cache-2"); } catch {}
-  TB.disk = TB.disk || (d && typeof d === "object" && !Array.isArray(d) ? d : {});
-  return TB.disk;
+// Answers kept in this browser: a database of their own, one small record per position, so nothing big is ever copied.
+const TBDB = { open: null, queue: new Map(), timer: 0 };
+function tbDb() {
+  if (!TBDB.open) TBDB.open = new Promise((done) => {
+    try {
+      const rq = indexedDB.open("bookrun-tablebase", 1);
+      rq.onupgradeneeded = () => rq.result.createObjectStore("pos");
+      rq.onsuccess = () => {
+        const db = rq.result;
+        done(db);
+        // keep it from growing without end: past 40,000 positions (some 20 MB), start again
+        try { const c = db.transaction("pos").objectStore("pos").count(); c.onsuccess = () => { if (c.result > 40000) db.transaction("pos", "readwrite").objectStore("pos").clear(); }; } catch {}
+      };
+      rq.onerror = rq.onblocked = () => done(null);
+    } catch { done(null); }
+  });
+  return TBDB.open;
 }
-function tbRemember(key, r) {
-  if (!TB.disk) return;
-  TB.disk[key] = [r.cat, r.dtz, r.dtm, r.moves.map((m) => [m.uci, m.cat, m.dtz, m.dtm, m.zero ? 1 : 0, m.mate ? 1 : 0])];
-  const keys = Object.keys(TB.disk);
-  if (keys.length > 3000) for (const k of keys.slice(0, keys.length - 2500)) delete TB.disk[k];
-  clearTimeout(TB.timer);
-  TB.timer = setTimeout(() => idbPut("tb-cache-2", TB.disk), 3000);
+async function tbDiskGet(key) {
+  const db = await tbDb();
+  if (!db) return null;
+  return new Promise((done) => {
+    try { const rq = db.transaction("pos").objectStore("pos").get(key); rq.onsuccess = () => done(rq.result || null); rq.onerror = () => done(null); } catch { done(null); }
+  });
+}
+function tbDiskPut(key, r) {
+  TBDB.queue.set(key, [r.cat, r.dtz, r.dtm, r.moves.map((m) => [m.uci, m.cat, m.dtz, m.dtm, m.zero ? 1 : 0, m.mate ? 1 : 0])]);
+  if (TBDB.timer) return;
+  TBDB.timer = setTimeout(async () => {
+    TBDB.timer = 0;
+    const db = await tbDb(), batch = [...TBDB.queue];
+    TBDB.queue.clear();
+    if (!db) return;
+    try { const st = db.transaction("pos", "readwrite").objectStore("pos"); for (const [k, v] of batch) st.put(v, k); } catch {}
+  }, 1000);
 }
 function tbUnpack(a) {
   if (!Array.isArray(a) || typeof a[0] !== "string" || !Array.isArray(a[3])) return null;
   return { cat: a[0], dtz: a[1], dtm: a[2], moves: a[3].map((m) => ({ uci: m[0], cat: m[1], dtz: m[2], dtm: m[3], zero: !!m[4], mate: !!m[5] })) };
 }
-function tbProbe(fen) {
+function tbProbe(fen, job = TB_NOW) {
   const key = tbKey(fen), hit = TB.mem.get(key);
-  if (hit) return hit;
+  if (hit) { if (!job.pri) tbHurryKey(key); return hit; }
   const p = (async () => {
-    const kept = tbUnpack((await tbDisk())[key]);
-    if (kept) return kept;
-    const r = await (TB.chain = TB.chain.catch(() => {}).then(() => tbFetch(key)));
-    tbRemember(key, r);
+    const kept = tbUnpack(await tbDiskGet(key));
+    if (kept) { TB.hits++; return kept; }
+    const r = await new Promise((ok, no) => { TB.q.push({ key, job, ok, no }); tbPump(); });
+    tbDiskPut(key, r);
     return r;
   })();
   TB.mem.set(key, p);
   p.catch(() => { if (TB.mem.get(key) === p) TB.mem.delete(key); });
-  if (TB.mem.size > 3000) TB.mem.delete(TB.mem.keys().next().value);
+  if (TB.mem.size > 4000) TB.mem.delete(TB.mem.keys().next().value);
   return p;
 }
-async function tbFetch(key) {
+// Free to ask: the answer is already known or on its way.
+const tbHave = (fen) => TB.mem.has(tbKey(fen));
+// The queue, one request at a time: someone waiting goes first; work ahead of time only while the count is low.
+async function tbPump() {
+  if (TB.busy) return;
+  TB.busy = true;
+  try {
+    for (;;) {
+      let i = TB.q.findIndex((x) => !x.job.pri);
+      if (i >= 0) TB.hot = Date.now();
+      else if (TB.q.length) {
+        // work ahead of time waits while the count is high, and while you are playing moves (until a pause of 1.5 s)
+        const wait = Math.max((tbLoad() - TB.soft) * TB.rate, TB.hot + TB.calm - Date.now());
+        if (wait > 0) { clearTimeout(TB.later); TB.later = setTimeout(tbPump, wait + 50); break; }
+        i = 0;
+      }
+      if (i < 0) break;
+      const x = TB.q.splice(i, 1)[0];
+      try { x.ok(await tbFetch(x.key, x.job)); } catch (err) { x.no(err); }
+    }
+  } finally { TB.busy = false; }
+}
+// Work started ahead of time that someone now waits for: it goes first.
+function tbHurry(job) { if (job && job.pri) { job.pri = 0; tbPump(); } }
+function tbHurryKey(key) { const x = TB.q.find((e) => e.key === key); if (x && x.job.pri) { x.job = TB_NOW; tbPump(); } }
+async function tbFetch(key, job = TB_NOW) {
   for (let tries = 0; ; tries++) {
-    const wait = Math.max(TB.last + TB.gap, TB.until) - Date.now();
-    if (wait > 0) await egSleep(wait);
-    TB.last = Date.now(); TB.n++;
+    for (;;) {   // the pause between requests, the minute after "too many requests", and one a second when the count is high
+      const t = Date.now(), over = job.pri ? 0 : tbLoad(t) - TB.hard;
+      const wait = Math.max(TB.last + TB.gap - t, TB.until - t, over > 0 ? over * TB.rate : 0);
+      if (wait <= 0) break;
+      await egSleep(wait);
+    }
+    TB.last = Date.now(); TB.n++; tbCount(1);
     let r = null;
     try { r = await fetch(`${TB.hosts[TB.host]}/standard?fen=${encodeURIComponent(key)}`, { credentials: "omit", referrerPolicy: "no-referrer" }); } catch {}
     if (r && r.status === 429) {
-      TB.until = Date.now() + TB.wait;
+      TB.until = Date.now() + TB.wait; tbCount(null);   // Lichess's count is full: wait the whole minute it asks for
       egWaitTick();
       if (tries < 4) continue;
       throw new TbError("busy");
@@ -8927,7 +9163,7 @@ function egTryScore(E, m) {
   const ch = new Chess(E.chess.fen()), mv = egPlayUci(ch, m.uci);
   if (!mv) return -99;
   const bot = egOther(E.side), guard = egAttacked(ch, bot);
-  let s = egRand() * 1.5;
+  let s = egRand() * 0.4;
   if (mv.piece === "p") s += 2.2;
   if (ch.inCheck()) s += 1.2;
   if (mv.piece === "k") { const you = egKing(egPieces(ch), E.side); if (you && egD(mv.to, you) < egD(mv.from, you)) s += 0.8; }
@@ -8936,15 +9172,50 @@ function egTryScore(E, m) {
   return s;
 }
 const egPos = (ch) => ch.fen().split(" ").slice(0, 2).join(" ");   // a position for repetition: the board and who is to move
-// The opponent's move (Q: the tablebase's answer for the position, opponent to move). Lost: hold out as long as possible.
-// Won (only after a mistake): the fastest win. A draw: the try that sets you the most problems.
-function egBotPick(E, Q) {
-  if (!Q.moves.length) return null;
+// One yardstick for all the moves of a losing side: distance to mate when the tablebase gives it for every move, otherwise
+// distance to the next capture or pawn move (the six and seven piece tables have no distance to mate). Mixing the two made
+// the opponent shy away from captures that were its best defence.
+function egResist(pool) {
+  const dtm = pool.every((m) => m.mate || m.dtm != null);
+  return (m) => (m.mate ? 0 : dtm ? Math.abs(m.dtm) : Math.abs(m.dtz || 0));
+}
+// The opponent's candidates (Q: the tablebase's answer, opponent to move), all equally good for it. Lost: the moves that
+// hold out longest. Won (only after your mistake): the fastest win. A draw: the tries that press you most.
+function egBotCands(E, Q) {
+  if (!Q.moves.length) return [];
   const scored = Q.moves.map((m) => ({ m, o: -tbOut(m.cat) })), best = Math.max(...scored.map((x) => x.o));
   const pool = scored.filter((x) => x.o === best).map((x) => x.m);
-  if (best === 1) { const k = Math.min(...pool.map(egMag)); return egAny(pool.filter((m) => egMag(m) === k)); }
-  if (best === -1) { const k = Math.max(...pool.map(egMag)); return egAny(pool.filter((m) => egMag(m) === k)); }
-  return pool.map((m) => ({ m, s: egTryScore(E, m) })).sort((a, b) => b.s - a.s)[0].m;
+  if (best === 1) { const k = Math.min(...pool.map(egMag)); return [egAny(pool.filter((m) => egMag(m) === k))]; }
+  if (best === -1) {
+    // the longest defence; between equals, the one furthest from the next capture or pawn move
+    const r = egResist(pool), k = Math.max(...pool.map(r)), top = pool.filter((m) => r(m) === k);
+    const z = (m) => Math.abs(m.dtz || 0), kz = Math.max(...top.map(z));
+    return egShuffle(top.filter((m) => z(m) === kz)).concat(egShuffle(top.filter((m) => z(m) !== kz)));
+  }
+  return pool.map((m) => ({ m, s: egTryScore(E, m) })).sort((a, b) => b.s - a.s).map((x) => x.m);
+}
+const egBotPick = (E, Q) => egBotCands(E, Q)[0] || null;   // without looking further (the lesson demo)
+// The opponent always plays its strongest move. Among its equally good moves it looks one move further, asking the
+// tablebase about a few of them: it plays the one after which you have the fewest moves that keep your result. Each look
+// costs a request, so it only looks while Lichess's allowance has room (the move it plays is equally strong either way).
+const EG_LOOK = 3;
+async function egBotChoose(E, g, Q) {
+  const cands = egBotCands(E, Q).slice(0, EG_LOOK);
+  // in a mate the longest defence is all there is to it (nearly every move of yours wins): no need to look further
+  if (cands.length < 2 || E.goal === "mate") return cands[0] || null;
+  let best = null;
+  for (const m of cands) {
+    const ch = new Chess(E.chess.fen());
+    if (!egPlayUci(ch, m.uci) || ch.isGameOver()) continue;
+    if (!tbHave(ch.fen()) && tbLoad() >= TB.look) continue;
+    let P;
+    try { P = await tbProbe(ch.fen()); } catch { continue; }
+    if (!egLive(E, g)) return null;
+    const good = P.moves.filter((x) => -tbOut(x.cat) >= E.need).length;
+    if (!best || good < best.good) best = { m, good };
+    if (good <= 1) break;
+  }
+  return best ? best.m : cands[0];
 }
 // After your mistake, the answer that shows why: the fastest win, or the clearest drawing move (taking the opposition, winning the pawn).
 function egRefute(E, Q) {
@@ -9032,15 +9303,15 @@ function egWhy(E, w) {
 
 /* ---------- playing a lesson ---------- */
 const egLive = (E, g) => EG === E && E.gen === g;
-function egStart(id, mode, fens) {
-  const L = EG_BY[id];
+function egStart(id, mode, fens, given) {
+  const L = given || EG_BY[id];
   if (!L) { showEndgames(); return; }
   egStop();
-  const items = (fens ? fens.map((fen) => ({ fen })) : egPick(L, EG_SET)).map((p) => ({ L, fen: p.fen, gen: p.gen }));
+  const items = (fens ? fens.map((fen) => ({ fen })) : egPick(L, L.set || EG_SET)).map((p) => ({ L, fen: p.fen, gen: p.gen, alt: p.alt }));
   if (!items.length) { showEndgames(); return; }
   EG = { mode, items, i: 0, gen: 0, L, res: [], miss: 0, hints: 0, think: 0, penalty: 0, clockOn: false, t0: 0, line: [], phase: "load", running: mode !== "speed" };
   egScreen(EG);
-  if (mode === "speed") { EG.phase = "intro"; egRender(); return; }
+  if (mode === "speed") { EG.phase = "intro"; egPrep(items[0], true).catch(() => {}); egRender(); return; }
   egLoad(EG, 0);
 }
 // Review: one position from each lesson that is due, the most overdue first.
@@ -9048,7 +9319,7 @@ function egStartReview() {
   const due = EGD.lessons.filter((L) => egDue(egRec(L.id))).sort((a, b) => egRec(a.id).due - egRec(b.id).due).slice(0, 8);
   if (!due.length) { showEndgames(); toast("No endgame lessons are due. Practise any lesson you like."); return; }
   egStop();
-  const items = due.map((L) => { const p = egPick(L, 1)[0]; return { L, fen: p.fen, gen: p.gen }; });
+  const items = due.map((L) => { const p = egPick(L, 1)[0]; return { L, fen: p.fen, gen: p.gen, alt: p.alt }; });
   EG = { mode: "review", items, i: 0, gen: 0, L: items[0].L, res: [], miss: 0, hints: 0, think: 0, penalty: 0, clockOn: false, t0: 0, line: [], phase: "load", running: true };
   egScreen(EG);
   egLoad(EG, 0);
@@ -9064,7 +9335,7 @@ function egScreen(E) {
   document.body.dataset.kind = "endgame";
   const L = E.L;
   app.innerHTML = `
-    <p class="crumbs"><a href="#endgames">&larr; Endgames</a>${E.mode === "review" ? "" : ` / <a href="#endgames/${esc(L.id)}">${esc(L.name)}</a>`}</p>
+    <p class="crumbs"><a href="#endgames">&larr; Endgames</a>${E.mode === "review" || L.any ? "" : ` / <a href="#endgames/${esc(L.id)}">${esc(L.name)}</a>`}</p>
     <div class="course eg-play">
       <div class="board-col">
         <div class="board-top" id="board-top"></div>
@@ -9098,12 +9369,11 @@ async function egLoad(E, i, tries = 0) {
   if (App.main) { App.main.lock(); App.main.arrows([]); App.main.mark([]); }
   egHowRender(E);
   egRender();
-  let fen = item.fen, S0;
-  try {
-    if (item.gen) ({ fen, S0 } = await egGenerate(item.gen));
-    else S0 = await tbProbe(fen);
-  } catch (err) { if (egLive(E, g)) egError(E, err, () => egLoad(E, i)); return; }
+  let fen, S0;
+  try { ({ fen, S0 } = await egPrep(item)); } catch (err) { if (egLive(E, g)) egError(E, err, () => egLoad(E, i)); return; }
   if (!egLive(E, g)) return;
+  const nx = E.items[i + 1];
+  if (nx && !nx.replay) egPrep(nx, true).catch(() => {});   // the next position gets ready while you play this one
   const out = tbOut(S0.cat), goal = L.goal === "auto" ? (out === 1 ? "win" : "draw") : L.goal, need = goal === "draw" ? 0 : 1;
   if (out < need || S0.cat === "unknown" || !S0.moves.length) {
     // not the kind of position the lesson promised (it should never happen): take another one
@@ -9122,21 +9392,18 @@ async function egLoad(E, i, tries = 0) {
   egReady(E);
   srSay(`${L.name}. ${egGoalText(E).main.replace(/<[^>]+>/g, "")}`);
 }
-// A generated mate position: a few random tries, keeping the one that takes longest to mate (at least 7 or 11 moves).
-async function egGenerate(kind) {
-  const min = kind === "KQk" ? 13 : 21;
-  let best = null;
-  for (let k = 0; k < 4; k++) {
-    let fen = egGenFen(kind);
-    if (settings().egColors !== "white" && egRand() < 0.5) fen = egTransform(fen, false, true);
-    const S0 = await tbProbe(fen);
-    if (tbOut(S0.cat) !== 1) continue;
-    const d = S0.dtm != null ? Math.abs(S0.dtm) : min;
-    if (!best || d > best.d) best = { fen, S0, d };
-    if (d >= min) break;
-  }
-  if (!best) throw new TbError("bad");
-  return best;
+// A position ready to play: the tablebase's answer for it (a made position is made and checked first). Started ahead of
+// time for the next position of a set (it then waits behind everything you are waiting for), so it is usually ready
+// before you are. When Lichess's allowance is low, a made position gives way to a checked one.
+function egPrep(item, ahead) {
+  if (!item.prep) {
+    if (item.gen && item.alt && tbLoad() > TB.soft) { item.fen = item.alt; item.gen = null; }
+    const job = (item.job = { pri: ahead ? 1 : 0 }), probe = (fen) => tbProbe(fen, job).then((S0) => ({ fen, S0 }));
+    // a lesson that has checked positions falls back on one when no made position fits
+    item.prep = item.gen ? egGenerate(item.gen, job).catch((err) => (item.alt && err.kind === "none" ? probe(item.alt) : Promise.reject(err))) : probe(item.fen);
+    item.prep.catch(() => { item.prep = null; });
+  } else if (!ahead) tbHurry(item.job);
+  return item.prep;
 }
 function egReady(E) {
   E.phase = "move";
@@ -9219,7 +9486,7 @@ function egJudge(E, g, mv, before, Q) {
     egProgress(E, Q, mv);
     if (E.goal !== "mate") {
       if (mv.promotion) return egWon(E, "queen");
-      if (theirs.length === 1 && mine.some((p) => p.type === "q" || p.type === "r")) return egWon(E, "bare");
+      if (theirs.length === 1 && mine.some((p) => p.type !== "k" && p.type !== "p")) return egWon(E, "bare");
     }
   } else {
     E.held++;
@@ -9241,7 +9508,8 @@ async function egBot(E, g, Q) {
   E.phase = "bot";
   App.main.wait(E.side === "w" ? "white" : "black");   // you can already make your next move: it plays right after the reply
   egRender();
-  const pick = egBotPick(E, Q);
+  const pick = await egBotChoose(E, g, Q);
+  if (!egLive(E, g)) return;
   if (!pick) return egWon(E, E.need === 1 ? "mate" : "dead");
   await egSleep((E.movedAt || 0) + (egDelay[E.mode] ?? 450) - performance.now());
   if (!egLive(E, g)) return;
@@ -9282,7 +9550,7 @@ async function egWrong(E, g, w) {
     const pen = $("#eg-pen");
     if (pen) { pen.classList.remove("pop"); void pen.offsetWidth; pen.classList.add("pop"); }
     egTimeShow();
-    await egSleep(1700);
+    await egSleep(1300);
     if (egLive(E, g) && E.phase === "wrong") egUndo(E);
     return;
   }
@@ -9355,8 +9623,6 @@ function egWon(E, how) {
     markActive(Math.round((Date.now() - (E.posStart || Date.now())) / 1000), 600, 1);
   }
   srSay(`${egWonTitle(E)}. ${E.posMiss ? plural(E.posMiss, "mistake") : "No mistakes"}.`);
-  const next = E.items[E.i + 1];
-  if (next && !next.gen) tbProbe(next.fen).catch(() => {});
   if (E.mode === "speed") {
     egRender();
     const g = E.gen;
@@ -9404,7 +9670,9 @@ function egFinish(E) {
   App.main.lock(); App.main.arrows([]); App.main.mark([]);
   const L = E.L, r = egRecW(L.id), today = dayKey(now());
   E.lvBefore = r.lv || 0;
-  if (E.mode === "practice") {
+  if (E.mode === "practice" && L.any) {
+    r.sets = (r.sets || 0) + 1;
+  } else if (E.mode === "practice") {
     const clean = E.res.length === E.items.length && E.res.every((x) => x.won) && E.miss <= 1 && E.hints <= 1;
     r.sets = (r.sets || 0) + 1;
     if (clean) { if (r.lvDay !== today) { r.lv = r.lv ? Math.min(EG_TOP, r.lv + 1) : 2; r.lvDay = today; } r.due = addDays(now(), EG_DAYS[r.lv]); }
@@ -9424,20 +9692,27 @@ function egFinish(E) {
 }
 function egExit() {
   const E = EG;
-  location.hash = E && E.mode !== "review" ? `endgames/${E.L.id}` : "endgames";
+  location.hash = E && E.mode !== "review" && !E.L.any ? `endgames/${E.L.id}` : "endgames";
 }
 function egGo() {
   const E = EG;
   if (!E || E.mode !== "speed" || E.phase !== "intro") return;
   E.running = true;
   Sound.play("go");
-  for (const it of E.items) if (!it.gen) tbProbe(it.fen).catch(() => {});
   egLoad(E, 0);
 }
-function egRestart() { const E = EG; if (E) { if (E.mode === "review") egStartReview(); else egStart(E.L.id, E.mode); } }
+function egRestart() { const E = EG; if (E) { if (E.mode === "review") egStartReview(); else egStart(E.L.id, E.mode, null, E.L.any ? E.L : null); } }
 function egFlip() { if (App.main) App.main.cg.toggleOrientation(); }
+// No position fitted: when none of the tries had the result wanted, say what this material does with best play.
+function egNoneText(err) {
+  const o = (err && err.outs) || null, n = o ? o[1] + o[0] + o[-1] : 0;
+  if (!o || n < 5 || o[err.want]) return "Book Run couldn't make a fitting position this time. Try again for another one.";
+  const most = o[1] >= o[0] && o[1] >= o[-1] ? 1 : o[0] >= o[-1] ? 0 : -1;
+  const what = most === 1 ? "won for the side you play" : most === 0 ? "a draw" : "lost for the side you play";
+  return `None of the ${n} positions Book Run made had the result you asked for: with best play this material is almost always ${what}.${err.want === 1 && most === 0 ? " Try Hold instead." : err.want === 0 && most === -1 ? " Try Win instead." : ""}`;
+}
 function egError(E, err, retry) {
-  E.phase = "error"; E.err = err && err.kind ? err.kind : "offline"; E.retry = retry;
+  E.phase = "error"; E.err = err && err.kind ? err.kind : "offline"; E.retry = retry; E.errInfo = err || null;
   egClock(false);
   if (App.main) App.main.lock();
   egRender();
@@ -9460,7 +9735,8 @@ function egGoalText(E) {
   if (E.goal === "mate") return { main: `You play <span class="eg-you">${Me}</span>. Give checkmate.`, short: `mate as ${Me}`, note: "Watch out for stalemate: until the mating move, always leave the king a square to go to." };
   if (E.need === 1) {
     const pcs = egPieces(E.chess), mineP = pcs.some((p) => p.type === "p" && p.color === E.side), theirP = pcs.some((p) => p.type === "p" && p.color !== E.side);
-    return { main: `You play <span class="eg-you">${Me}</span>. Win.`, short: `win as ${Me}`, note: mineP ? "Promote a pawn and keep the win, or give mate." : theirP ? "Win the pawn (or give mate) and keep the win." : "Keep the win." };
+    const theirPcs = pcs.some((p) => p.color !== E.side && p.type !== "k" && p.type !== "p");
+    return { main: `You play <span class="eg-you">${Me}</span>. Win.`, short: `win as ${Me}`, note: mineP ? "Promote a pawn and keep the win, or give mate." : theirP ? "Win the pawns (or give mate) and keep the win." : theirPcs ? "Win their pieces (or give mate) and keep the win." : "Give mate." };
   }
   const left = Math.max(0, E.hold - E.held);
   return { main: `You play <span class="eg-you">${Me}</span>. Hold the draw.`, short: `draw as ${Me}`, note: `Hold for ${plural(left, "more move")}, or reach a position that can't be lost.` };
@@ -9471,7 +9747,7 @@ function egWonDetail(E) {
   let t = "";
   if (E.how === "mate") t = `Mate in ${plural(res.moves, "move")}${E.dtm0 ? `. The fastest mate took ${Math.ceil(Math.abs(E.dtm0) / 2)}` : ""}.`;
   else if (E.how === "queen") t = "The rest is the basic mate.";
-  else if (E.how === "bare") t = "Against a bare king, the rest is the basic mate.";
+  else if (E.how === "bare") t = "Against a bare king, the rest is a basic mate (they are lessons of their own).";
   else if (E.how === "held") t = `You held for ${plural(E.held, "move")}.`;
   else t = ch.isStalemate() ? "Stalemate: a draw." : ch.isThreefoldRepetition() ? "The position came up three times: a draw." : ch.isDrawByFiftyMoves() ? "Fifty moves without a capture or a pawn move: a draw." : ch.isInsufficientMaterial() ? "There isn't enough material left to give mate: a draw." : "The pawns are gone and the material is level: the draw is safe.";
   return `${t} ${res.miss ? plural(res.miss, "mistake") : "No mistakes"}${res.hints ? ", with hints" : ""}.`;
@@ -9513,6 +9789,12 @@ function egSummaryHTML(E) {
   }
   const i = EGD.lessons.indexOf(L), next = EGD.lessons[i + 1], verb = L.goal === "draw" ? "held" : L.goal === "auto" ? "solved" : "won";
   const up = (r.lv || 0) > (E.lvBefore || 0);
+  if (L.any) {
+    return `<p class="prompt-k">Every endgame &middot; ${esc(L.name)}</p>
+    <h2 class="sum-title" data-testid="eg-sum">${won} of ${n} ${verb}</h2>
+    <p class="prompt-note">${E.miss ? plural(E.miss, "mistake") : "No mistakes"}${E.hints ? `, hints in ${plural(E.hints, "position")}` : ""}. ${plural(r.won || 0, "position")} ${verb} with this material so far.</p>
+    <div class="sum-actions"><button class="btn gold" data-eg="again-set" data-testid="eg-again-set">Practise again <kbd>Enter</kbd></button><button class="btn" data-eg="any-random" data-testid="eg-any-random-2">Random endgame</button><a class="btn ghost" href="#endgames">All endgames</a></div>`;
+  }
   return `<p class="prompt-k">Practice &middot; ${esc(L.name)}</p>
     <h2 class="sum-title" data-testid="eg-sum">${won} of ${n} ${verb}</h2>
     <p class="prompt-note">${E.miss ? plural(E.miss, "mistake") : "No mistakes"}${E.hints ? `, hints in ${plural(E.hints, "position")}` : ""}.</p>
@@ -9531,8 +9813,8 @@ function egState(E) {
   }
   if (E.phase === "load") return { top: "Setting up...", html: `<p class="prompt-k">${esc(L.name)}</p><p class="prompt-move muted">Setting up the position...</p>${wait}` };
   if (E.phase === "error") {
-    const msg = { offline: "Book Run can't reach the endgame tablebase at lichess.org. Check your internet connection.", busy: "The Lichess tablebase is busy. Wait a minute, then try again.", bad: "The tablebase sent an answer Book Run couldn't use." }[E.err] || "Something went wrong.";
-    return { cls: "eg-bad", top: "Can't reach the tablebase", html: `<p class="prompt-k bad">Can't continue</p><p class="prompt-move" data-testid="eg-error">${esc(msg)}</p><div class="tools"><button class="btn gold" data-eg="retry" data-testid="eg-retry">Try again <kbd>Enter</kbd></button></div>` };
+    const msg = { offline: "Book Run can't reach the endgame tablebase at lichess.org. Check your internet connection.", busy: "The Lichess tablebase is busy. Wait a minute, then try again.", bad: "The tablebase sent an answer Book Run couldn't use.", none: egNoneText(E.errInfo) }[E.err] || "Something went wrong.";
+    return { cls: "eg-bad", top: E.err === "none" ? "No position found" : "Can't reach the tablebase", html: `<p class="prompt-k bad">Can't continue</p><p class="prompt-move" data-testid="eg-error">${esc(msg)}</p><div class="tools"><button class="btn gold" data-eg="retry" data-testid="eg-retry">Try again <kbd>Enter</kbd></button></div>` };
   }
   if (E.phase === "wrong") {
     const w = E.wrong, sp = E.mode === "speed";
@@ -9640,6 +9922,7 @@ function showEndgames() {
         <div class="eg-colors"><span id="eg-col-l">Play as</span><div class="seg" role="group" aria-labelledby="eg-col-l"><button data-eg="colors" data-v="mixed" data-testid="eg-col-mixed" aria-pressed="${colors === "mixed"}">Both colors</button><button data-eg="colors" data-v="white" data-testid="eg-col-white" aria-pressed="${colors === "white"}">White</button></div></div></div>
     </section>
     ${EGD.groups.map((G) => { const ls = EGD.lessons.filter((L) => L.group === G.id); return ls.length ? `<section class="group eg-group"><div class="lib-head"><h2>${esc(G.name)}</h2></div><div class="grid">${ls.map((L) => egCardHTML(L, L === next || egDue(egRec(L.id)))).join("")}</div></section>` : ""; }).join("")}
+    ${egAnyHTML()}
     <p class="find-foot">Positions are judged by the <a href="https://github.com/lichess-org/lila-tablebase" target="_blank" rel="noopener noreferrer">Lichess endgame tablebase</a>. Book Run sends it the board position only.</p>`;
   for (const el of $$("[data-egmini]")) {
     const L = EG_BY[el.dataset.egmini];
@@ -9654,7 +9937,8 @@ function showEgLesson(id) {
   setView("eglesson"); App.course = null; App.egLesson = id;
   destroyBoards();
   const r = egRec(id), lv = (r && r.lv) || 0, i = EGD.lessons.indexOf(L), prev = EGD.lessons[i - 1], next = EGD.lessons[i + 1];
-  const G = EGD.groups.find((x) => x.id === L.group), fen = egDemoFen(L), count = L.gen ? "Endless random positions" : `${egVariants(L).length} practice positions`;
+  const nSeeds = egVariants(L).length, G = EGD.groups.find((x) => x.id === L.group), fen = egDemoFen(L);
+  const count = !L.gen ? `${nSeeds} practice positions` : nSeeds ? `${nSeeds} practice positions, plus new ones made for you` : "New positions made for you, endlessly";
   app.innerHTML = `
     <p class="crumbs"><a href="#endgames">&larr; Endgames</a></p>
     <div class="course eg-lesson">
@@ -9690,10 +9974,11 @@ async function egWatch(id) {
   const box = $("#eg-watch"), cap = $("#eg-cap");
   if (box) box.innerHTML = `<button class="btn sm" data-eg="watch-stop" data-testid="eg-watch-stop">${ICON.pause}Stop</button>`;
   try {
-    let fen = egDemoFen(L);
-    if (L.gen) fen = (await egGenerate(L.gen)).fen;
+    let fen = L.demo || (L.seeds && L.seeds[0]);
+    if (!fen) fen = (await egGenerate(L.gen)).fen;
     if (EGW !== W) return;
     const ch = new Chess(fen), side = ch.turn(), S0 = await tbProbe(fen);
+    if (EGW !== W || !App.main || App.view !== "eglesson") return;
     const need = (L.goal === "auto" ? tbOut(S0.cat) === 1 : L.goal !== "draw") ? 1 : 0;
     const D = { L, side, need, chess: ch, seen: new Set([egPos(ch)]) };
     App.main.cg.set({ orientation: side === "w" ? "white" : "black" });
@@ -9728,6 +10013,96 @@ function egWatchStop() {
   const box = $("#eg-watch");
   if (box && App.view === "eglesson") box.innerHTML = `<button class="btn sm" data-eg="watch" data-id="${esc(L.id)}" data-testid="eg-watch">${ICON.play}Watch it played</button>`;
 }
+
+/* ---------- Every endgame: any material up to seven pieces ---------- */
+const EG_FAM = Object.fromEntries((EGD.families || []).map((f) => [f.id, f]));
+const EG_ANY = Object.fromEntries((EGD.any || []).map((m) => [m.id, m]));
+// A practice "lesson" for one material: Win puts you on side a, Hold on side b. Positions are made and checked.
+function egAnyLesson(M, want) {
+  const F = EG_FAM[M.fam] || { method: [], tip: "" }, hold = want === "draw", me = hold ? M.b : M.a, op = hold ? M.a : M.b;
+  const mate = op === "K" && !/P/.test(me);   // against a bare king it's a mate to give: most moves win, so take a long one
+  return { id: `any-${M.id}-${hold ? "hold" : "win"}`, any: true, mid: M.id, name: M.name, group: "any", goal: mate && !hold ? "mate" : hold ? "draw" : "win", level: 0, hold: 10,
+    brief: M.name, method: F.method || [], tip: F.tip || "",
+    gen: { me, op, want: hold ? "draw" : "win", good: hold ? 2 : 3, len: mate ? 15 : 8, long: mate || undefined, tries: mate ? 4 : 8, at: (M.at || {})[hold ? "draw" : "win"] || (mate ? EG_MATE_AT : egAnyAt(me, op)), order: (M.order || {})[hold ? "draw" : "win"] } };
+}
+// A mate to give starts with the lone king in the middle and yours away from it, as in the mate lessons.
+const EG_MATE_AT = { "op.K": { rank: [3, 6], file: [3, 6] }, "me.K": { far: ["op.K", 3] } };
+// Where the action is: with pawns on the board, both kings start near the most advanced one (a race between distant kings
+// is rarely a test); without pawns, the pieces are placed freely.
+function egAnyAt(me, op) {
+  const pawn = [...egLabels(me, "me"), ...egLabels(op, "op")].find((p) => p.t === "P");
+  return pawn ? { [pawn.label]: { rank: [4, 7] }, "op.K": { near: [pawn.label, 3] }, "me.K": { near: [pawn.label, 3] } } : {};
+}
+function egStartAny(mid, want) {
+  const M = EG_ANY[mid] || egOwnMaterial(mid);
+  if (!M) { showEndgames(); return; }
+  if (M.own) Object.assign(EG_OWN, { a: M.a, b: M.b });
+  egStart(null, "practice", null, egAnyLesson(M, want === "draw" ? "draw" : "win"));
+}
+function egAnyRandom() {
+  const opts = [];
+  for (const M of EGD.any || []) { if (M.win !== false) opts.push(`${M.id}/win`); if (M.hold !== false) opts.push(`${M.id}/draw`); }
+  if (!opts.length) return;
+  const h = `#endgames/any/${opts[Math.floor(Math.random() * opts.length)]}`;
+  if (location.hash === h) route(); else location.hash = h;
+}
+// Your own material: any pieces for each side, up to seven on the board with the kings ("x-KRP-KR" in the address).
+const EG_OWN = { a: "KRPP", b: "KR" }, EG_PCS = "QRBNP";
+const egNorm = (str) => "K" + [...str.replace(/K/g, "")].sort((x, y) => EG_PCS.indexOf(x) - EG_PCS.indexOf(y)).join("");
+function egOwnName(a, b) {
+  const nm = { Q: ["queen", "queens"], R: ["rook", "rooks"], B: ["bishop", "bishops"], N: ["knight", "knights"], P: ["pawn", "pawns"] }, num = ["", "", "two", "three", "four", "five"];
+  const words = (str) => {
+    const n = {};
+    for (const t of str.replace(/K/g, "")) n[t] = (n[t] || 0) + 1;
+    const parts = [...EG_PCS].filter((t) => n[t]).map((t) => (n[t] === 1 ? nm[t][0] : `${num[n[t]]} ${nm[t][1]}`));
+    return !parts.length ? "king" : parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
+  };
+  const t = `${words(a)} against ${words(b)}`;
+  return t[0].toUpperCase() + t.slice(1);
+}
+function egOwnMaterial(mid) {
+  const m = /^x-(K[QRBNP]{0,5})-(K[QRBNP]{0,5})$/.exec(mid || "");
+  if (!m) return null;
+  const a = egNorm(m[1]), b = egNorm(m[2]), all = a + b;
+  if (all.length > 7 || all.length < 3) return null;
+  const fam = /Q/.test(all) ? "queen" : /R/.test(all) ? "rook" : /[BN]/.test(all) ? (!/P/.test(all) && (a === "K" || b === "K") ? "mate" : "minor") : "pawn";
+  return { id: `x-${a}-${b}`, a, b, fam, name: egOwnName(a, b), own: true };
+}
+function egOwnHTML() {
+  const n = EG_OWN.a.length + EG_OWN.b.length, M = egOwnMaterial(`x-${EG_OWN.a}-${EG_OWN.b}`);
+  const pc = (t, white) => `<piece class="${PIECE[t.toLowerCase()]} ${white ? "white" : "black"}"></piece>`;
+  const have = (side, white) => [...EG_OWN[side]].map((t, i) => (t === "K" ? pc(t, white)
+    : `<button class="eg-own-pc" data-eg="own-del" data-s="${side}" data-i="${i}" data-testid="eg-own-del-${side}-${i}" aria-label="Take away a ${PIECE[t.toLowerCase()]}" title="Take away">${pc(t, white)}</button>`)).join("");
+  const add = (side, white) => [...EG_PCS].map((t) => `<button class="eg-own-add" data-eg="own-add" data-s="${side}" data-p="${t}"${n >= 7 ? " disabled" : ""} data-testid="eg-own-add-${side}-${t}" aria-label="Add a ${PIECE[t.toLowerCase()]}" title="Add">${pc(t, white)}</button>`).join("");
+  return `<div class="eg-own" id="eg-own" data-testid="eg-own">
+      <h3 class="eg-fam">Your own</h3>
+      <p class="meta">Any pieces you like on each side, up to seven on the board with the kings. Click a piece to take it away.</p>
+      <div class="eg-own-row"><span class="eg-own-k">First side</span><span class="eg-own-pcs cg-wrap" data-testid="eg-own-a">${have("a", true)}</span><span class="eg-own-adds cg-wrap" aria-label="Add to the first side">${add("a", true)}</span></div>
+      <div class="eg-own-row"><span class="eg-own-k">Second side</span><span class="eg-own-pcs cg-wrap" data-testid="eg-own-b">${have("b", false)}</span><span class="eg-own-adds cg-wrap" aria-label="Add to the second side">${add("b", false)}</span></div>
+      <p class="eg-own-go"><span class="eg-own-n" data-testid="eg-own-name">${M ? esc(M.name) : "Add a piece to play"}</span><span class="eg-own-c">${n} of 7 pieces</span>
+        <button class="btn sm" data-eg="own-go" data-w="win"${M ? "" : " disabled"} data-testid="eg-own-win">Win</button><button class="btn sm" data-eg="own-go" data-w="draw"${M ? "" : " disabled"} data-testid="eg-own-hold">Hold</button></p>
+    </div>`;
+}
+function egOwnRender() { const el = $("#eg-own"); if (el) el.outerHTML = egOwnHTML(); }
+function egAnyHTML() {
+  const list = EGD.any || [];
+  if (!list.length) return "";
+  const pcs = (str, white) => [...str].filter((t) => t !== "K").map((t) => `<piece class="${PIECE[t.toLowerCase()]} ${white ? "white" : "black"}"></piece>`).join("");
+  const row = (M) => {
+    const n = ["win", "hold"].reduce((k, w) => k + (((egRec(`any-${M.id}-${w}`) || {}).won) || 0), 0);
+    return `<div class="eg-mat" data-testid="eg-mat-${esc(M.id)}"><span class="eg-mat-pcs cg-wrap" aria-hidden="true">${pcs(M.a, true) || '<piece class="king white"></piece>'}<i>v</i>${pcs(M.b, false) || '<piece class="king black"></piece>'}</span>
+      <span class="eg-mat-n">${esc(M.name)}${n ? ` <span class="eg-mat-c">${n} done</span>` : ""}</span>
+      <span class="eg-mat-b">${M.win !== false ? `<button class="btn sm" data-eg="any" data-id="${esc(M.id)}" data-w="win" data-testid="eg-any-${esc(M.id)}-win" aria-label="${esc(M.name)}: win">Win</button>` : ""}${M.hold !== false ? `<button class="btn sm" data-eg="any" data-id="${esc(M.id)}" data-w="draw" data-testid="eg-any-${esc(M.id)}-hold" aria-label="${esc(M.name)}: hold">Hold</button>` : ""}</span></div>`;
+  };
+  return `<section class="group eg-any" id="eg-any" aria-labelledby="eg-any-h">
+    <div class="lib-head"><h2 id="eg-any-h">Every endgame</h2></div>
+    <p class="meta eg-intro">Practise any material up to seven pieces: every endgame that has been solved. Each position is made for you and checked with the tablebase, so only a few moves keep the result. <b>Win</b> puts you on the first side; <b>Hold</b> makes you defend with the second. With more than seven pieces no endgame is solved, so the lessons above teach the plans that carry over.</p>
+    <p class="eg-any-go"><button class="btn gold" data-eg="any-random" data-testid="eg-any-random">${ICON.play}Random endgame</button></p>
+    ${egOwnHTML()}
+    ${(EGD.families || []).filter((F) => list.some((M) => M.fam === F.id)).map((F) => `<h3 class="eg-fam">${esc(F.name)}</h3><div class="eg-mats">${list.filter((M) => M.fam === F.id).map(row).join("")}</div>`).join("")}
+  </section>`;
+}
+
 // The entry on Today and the home screen.
 function egCtaHTML() {
   if (!EGD.lessons.length) return "";
@@ -9743,6 +10118,18 @@ document.addEventListener("click", (e) => {
   if (a === "speed") { if (EG && EG.phase === "done" && EG.mode === "speed" && EG.L.id === id) egRestart(); else location.hash = `endgames/${id}/speed`; return; }
   if (a === "colors") { setSetting("egColors", t.dataset.v === "white" ? "white" : "mixed"); showEndgames(); return; }
   if (a === "watch") { egWatch(id); return; }
+  if (a === "any") { location.hash = `endgames/any/${id}/${t.dataset.w === "draw" ? "draw" : "win"}`; return; }
+  if (a === "any-random") { egAnyRandom(); return; }
+  if (a === "own-add" || a === "own-del") {
+    const side = t.dataset.s === "b" ? "b" : "a";
+    if (a === "own-add" && EG_OWN.a.length + EG_OWN.b.length < 7 && EG_PCS.includes(t.dataset.p)) EG_OWN[side] = egNorm(EG_OWN[side] + t.dataset.p);
+    if (a === "own-del") { const i = +t.dataset.i; if (i > 0) EG_OWN[side] = egNorm(EG_OWN[side].slice(0, i) + EG_OWN[side].slice(i + 1)); }
+    egOwnRender();
+    const again = $(`[data-eg="${a}"][data-s="${side}"]${a === "own-add" ? `[data-p="${t.dataset.p}"]` : ""}`);
+    if (again && !again.disabled) again.focus();
+    return;
+  }
+  if (a === "own-go") { location.hash = `endgames/any/x-${EG_OWN.a}-${EG_OWN.b}/${t.dataset.w === "draw" ? "draw" : "win"}`; return; }
   if (a === "watch-stop") { egWatchStop(); return; }
   const E = EG;
   if (!E) return;
@@ -9762,13 +10149,14 @@ document.addEventListener("click", (e) => {
 });
 // For tests and the browser console (read-only use, plus a few switches to make games repeatable).
 const EG_HOOKS = {
-  get E() { return EG; }, get W() { return EGW; }, TB, EGD, EG_BY, tbProbe, tbOut, tbKey, tbClean, egTransform, egKeySquares, egPawnSquare, egPick, egVariants, egDoc, egRec, egMarks, egBox, egWhy, egGenFen, egTryScore, egPos, egMag,
+  get E() { return EG; }, get W() { return EGW; }, TB, EGD, EG_BY, tbProbe, tbOut, tbKey, tbClean, tbLoad, tbCount, egTransform, egKeySquares, egPawnSquare, egPick, egVariants, egDoc, egRec, egMarks, egBox, egWhy, egMakeFen, egGenerate, egHangs, egRule, egTryScore, egPos, egMag, egResist, egBotCands, egAnyLesson,
   move: (uci) => egMove(uci),
   start: (id, mode, fens) => egStart(id, mode, fens),   // a set from chosen positions
   async best() { const E = EG; if (!E || !E.chess) return null; const P = await tbProbe(E.chess.fen()); const b = egBestMove(E, P); return b ? b.uci : null; },
   async worst() { const E = EG; if (!E || !E.chess) return null; const P = await tbProbe(E.chess.fen()); const m = P.moves.find((x) => -tbOut(x.cat) < E.need); return m ? m.uci : null; },
   setRandom(fn) { egRand = fn || Math.random; }, setWait(ms) { TB.wait = ms; }, setGap(ms) { TB.gap = ms; }, setDelay(d) { Object.assign(egDelay, d); },
-  clearCache() { TB.mem.clear(); TB.disk = {}; },
+  setPace(o) { Object.assign(TB, o); },   // { rate, soft, look, hard, full, load, at }: the allowance count (rate in ms per request)
+  clearCache() { TB.mem.clear(); return tbDb().then((db) => new Promise((done) => { if (!db) return done(); const tx = db.transaction("pos", "readwrite"); tx.objectStore("pos").clear(); tx.oncomplete = tx.onerror = () => done(); })); },
 };
 
 document.addEventListener("keydown", (e) => {
@@ -9929,6 +10317,7 @@ bootReady.then(async () => {
   if (recovered) { try { for (const c of COURSES) checkMemorized(c); checkRank(); } catch (e) { console.warn("[bookrun] post-recovery checks failed", e && e.message); } }
   progressCheck();
   if (needsGuide() && !/^#endgames/.test(location.hash)) openGuide();
+  idbPut("tb-cache-2", null); idbPut("tb-cache", null);   // the old endgame caches (one big record each), now kept elsewhere
   loadEvalFile().catch(() => {});   // the engine's opinions arrive in the background
 });
 cloud.then(async (ok) => {
