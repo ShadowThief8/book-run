@@ -8989,7 +8989,7 @@ function egWhen(ts) { const d = Math.round((dayStart(ts) - dayStart(now())) / DA
    Answers are kept in memory and in this browser, so positions you have seen before cost nothing.
    Only the position (a FEN) is sent: no account, no progress, nothing about you. */
 const TB = { hosts: ["https://tablebase.lichess.org", "https://tablebase.lichess.ovh"], host: 0, mem: new Map(), q: [], busy: false, later: 0,
-  last: 0, gap: 50, until: 0, wait: 60000, n: 0, hits: 0, load: 0, at: 0, rate: 1000, soft: 20, look: 32, hard: 48, full: 75, hot: 0, calm: 1500 };
+  last: 0, gap: 20, until: 0, wait: 60000, n: 0, hits: 0, load: 0, at: 0, rate: 1000, soft: 20, look: 32, hard: 48, full: 75, hot: 0, calm: 1500 };
 const TB_NOW = Object.freeze({ pri: 0 });          // someone is waiting for the answer (work ahead of time passes { pri: 1 })
 const tbLoad = (t = Date.now()) => Math.max(0, TB.load - (t - TB.at) / TB.rate);
 function tbCount(n) {
