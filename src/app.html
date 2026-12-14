@@ -9473,7 +9473,7 @@ function egWonDetail(E) {
   else if (E.how === "queen") t = "The rest is the basic mate.";
   else if (E.how === "bare") t = "Against a bare king, the rest is the basic mate.";
   else if (E.how === "held") t = `You held for ${plural(E.held, "move")}.`;
-  else t = ch.isStalemate() ? "Stalemate: a draw." : ch.isThreefoldRepetition() ? "The position came up three times: a draw." : ch.isDrawByFiftyMoves() ? "Fifty moves without a capture or a pawn move: a draw." : "There isn't enough material left to win.";
+  else t = ch.isStalemate() ? "Stalemate: a draw." : ch.isThreefoldRepetition() ? "The position came up three times: a draw." : ch.isDrawByFiftyMoves() ? "Fifty moves without a capture or a pawn move: a draw." : ch.isInsufficientMaterial() ? "There isn't enough material left to give mate: a draw." : "The pawns are gone and the material is level: the draw is safe.";
   return `${t} ${res.miss ? plural(res.miss, "mistake") : "No mistakes"}${res.hints ? ", with hints" : ""}.`;
 }
 function egMovesHTML(E) {
