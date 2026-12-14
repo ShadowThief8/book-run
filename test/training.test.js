@@ -379,3 +379,72 @@ test('a malformed later document in a backup leaves existing progress intact', a
   await ready(page);
   assert.deepEqual({ xp: await xp(page), cards: await cards(page), runs: await runs(page) }, before);
 });
+
+// A small repertoire file of the kind Settings loads: nine White lines, enough to count toward a rank where that is allowed.
+const repLines = [
+  'e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d4 exd4 cxd4 Bb4+',
+  'e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 Na5 Bb5+ c6',
+  'e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6',
+  'e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 g6 c4 Bg7',
+  'e4 e6 d4 d5 Nc3 Nf6 Bg5 Be7 e5 Nfd7 h4',
+  'e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Ng3 Bg6 h4 h6 Nf3 Nd7',
+  'e4 d5 exd5 Qxd5 Nc3 Qa5 d4 Nf6 Nf3 Bf5',
+  'e4 d6 d4 Nf6 Nc3 g6 f4 Bg7 Nf3 O-O',
+  'e4 Nf6 e5 Nd5 d4 d6 c4 Nb6 f4 dxe5 fxe5',
+];
+const repFile = {
+  title: 'Test repertoire', version: 1, player: { name: 'Test Player' },
+  chapters: [{ id: 'fixture-rep', name: 'Fixture repertoire', side: 'white', group: 'Fixtures', description: '',
+    lines: repLines.map((moves, i) => ({ id: 'fixture-rep-' + (i + 1), name: 'Line ' + (i + 1), tags: [], moves: moves.split(' '), notes: [], glyphs: [] })) }],
+};
+
+test('a repertoire file loaded in Settings travels with the progress backup', async (t) => {
+  const errors = [];
+  const first = await open();
+  first.page.on('pageerror', (e) => errors.push(e.message));
+  t.after(async () => { await first.browser.close(); assert.deepEqual(errors, []); });
+  const page = first.page;
+  await page.goto(origin);
+  await ready(page);
+  const hosted = await page.evaluate(() => typeof BookRun.track === 'function');   // only a hosted (website) build has it
+  await page.getByTestId('act-settings').click();
+  if (hosted) assert.match(await page.getByTestId('set-rep-sec').locator('h3').innerText(), /^Your repertoire file$/);
+  await page.locator('#set-rep').setInputFiles({ name: 'my-repertoire.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(repFile)) });
+  await page.waitForFunction(() => BookRun.COURSES.some((c) => c.id === 'fixture-rep'));
+  assert.equal(await page.evaluate(() => BookRun.REP.report.ok), repLines.length);
+  await page.evaluate(() => {
+    const B = BookRun, c = B.COURSES.find((x) => x.id === 'fixture-rep'), p = B.prog('fixture-rep');
+    for (const line of c.lines) p.cards[line.id] = B.newCard(Date.now() - 3 * 864e5);
+    B.Store.put('course_fixture-rep', p);
+  });
+  // The site has no shared leaderboard, so your own file counts toward your rank there; inside Claude only the official files do.
+  assert.equal(await page.evaluate(() => BookRun.countsFor(BookRun.COURSES.find((c) => c.id === 'fixture-rep'))), hosted);
+  const progress = await downloadBackup(page, 'act-export');
+  const saved = JSON.parse(progress.buffer);
+  assert.deepEqual(saved.repertoire, repFile);
+  assert.equal(Object.keys(saved.docs['course_fixture-rep'].cards).length, repLines.length);
+
+  const second = await open();
+  second.page.on('pageerror', (e) => errors.push(e.message));
+  t.after(() => second.browser.close());
+  const restored = second.page;
+  await restored.goto(origin);
+  await ready(restored);
+  assert.ok(!(await restored.evaluate(() => BookRun.COURSES.some((c) => c.id === 'fixture-rep'))));
+  await restored.getByTestId('act-settings').click();
+  await restored.locator('#set-import').setInputFiles(progress);
+  await restored.waitForFunction(() => BookRun.COURSES.some((c) => c.id === 'fixture-rep'));
+  assert.deepEqual(await restored.evaluate(() => BookRun.prog('fixture-rep').cards), await page.evaluate(() => BookRun.prog('fixture-rep').cards));
+  // The repertoire is kept in this browser: it is still there after a reload.
+  await restored.reload();
+  await ready(restored);
+  assert.ok(await restored.evaluate(() => BookRun.COURSES.some((c) => c.id === 'fixture-rep') && BookRun.REP.source === 'upload' && BookRun.repOn()));
+
+  // A file with a broken repertoire is refused before anything is changed.
+  const before = await restored.evaluate(() => JSON.stringify(BookRun.prog('fixture-rep').cards));
+  await restored.getByTestId('act-settings').click();
+  const broken = { ...saved, repertoire: { chapters: 'not a list' }, docs: { 'course_fixture-rep': { cards: {}, runs: [], golds: {} } } };
+  await restored.locator('#set-import').setInputFiles({ name: 'broken.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(broken)) });
+  await restored.waitForFunction(() => /Couldn't import/.test(document.body.innerText));
+  assert.equal(await restored.evaluate(() => JSON.stringify(BookRun.prog('fixture-rep').cards)), before);
+});

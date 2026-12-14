@@ -2784,6 +2784,8 @@ function officialFor(cid) {
 function isOfficial(c) {
   if (c.source === "library") return true;
   if (c.source !== "repertoire") return false;
+  /*@@IF_PW@@*/if (!PRO_CFG.shipRep) return true;   // the site has no shared leaderboard: your own repertoire file counts toward your own rank
+/*@@END_PW@@*/
   if (!LIB.data) return REP.source === "file";
   const off = officialFor(c.id);
   return !!off && off.s === c.csig;
@@ -3724,7 +3726,7 @@ function repStatusText() {
   const r = REP.report;
   if (!REP.data) return "No repertoire file loaded yet.";
   if (!r) return `${plural(REP.data.chapters.length, "chapter")} available. Turn the box on to add them to your openings.`;
-  const from = { file: "repertoire.json", cache: "the copy saved in this browser", upload: "the file you loaded" }[r.source] || "your file";
+  const from = { file: "repertoire.json", cache: "the copy saved in this browser", upload: "your file" }[r.source] || "your file";
   return `${r.ok} lines in ${plural(r.chapters, "chapter")} loaded from ${from} and replayed with chess.js: ${r.failed.length ? plural(r.failed.length, "line") + " failed" : "0 errors"}.`;
 }
 
@@ -6966,6 +6968,8 @@ function closeSettings() { $("#settings").hidden = true; refreshView(); }
 // Draw the Settings panel.
 function renderSettings() {
   const st = settings(), r = REP.report;
+  // The site ships no repertoire of its own: the section is where you load yours (it stays in this browser).
+  const ownRep = /*@@IF_PW@@*/!PRO_CFG.shipRep/*@@ELSE_PW@@*/false/*@@END_PW@@*/;
   const groups = [];
   for (const c of COURSES) {
     if (c.broken) continue;
@@ -7018,11 +7022,12 @@ function renderSettings() {
       <p class="set-help" id="set-journal" data-testid="journal-status">${esc(Journal.statusText())}</p>
       <div class="set-actions"><button class="btn" data-act="export" data-testid="act-export">Export progress</button><button class="btn ghost" data-act="export-journal" data-testid="act-export-journal">Export learning history</button><label class="btn ghost" for="set-journal-import" data-testid="act-import-journal">Import learning history</label><input type="file" id="set-journal-import" accept=".json,application/json" hidden><label class="btn" for="set-import">Import progress</label><input type="file" id="set-import" accept=".json,application/json" hidden></div>
     </section>
-    <section class="set-sec"><h3>${esc((REP.data && REP.data.player && REP.data.player.name) || /*@@IF_PW@@*/"Your"/*@@ELSE_PW@@*/"Your"/*@@END_PW@@*/)}'s repertoire</h3>
+    <section class="set-sec" data-testid="set-rep-sec"><h3>${ownRep ? "Your repertoire file" : `${esc((REP.data && REP.data.player && REP.data.player.name) || "Your")}'s repertoire`}</h3>
       <div class="set-row"><label for="set-repmine">Include it in my openings</label><input type="checkbox" id="set-repmine" ${repOn() ? "checked" : ""} ${REP.data ? "" : "disabled"}></div>
       <p class="set-help">${esc(repStatusText())}</p>
+      ${ownRep ? `<p class="set-help">A Book Run repertoire file (.json) holds your own chapters. It stays in this browser and is never uploaded. Export progress saves it together with your progress.</p>` : ""}
       ${r && r.failed.length ? `<ul class="set-fail">${r.failed.slice(0, 30).map((f) => `<li>${esc(f)}</li>`).join("")}</ul>` : ""}
-      <div class="set-actions"><label class="btn" for="set-rep">Load a different file</label><input type="file" id="set-rep" accept=".json,application/json" hidden>${REP.source === "upload" ? `<button class="btn ghost" data-act="rep-reset">Use the file on the site</button>` : ""}</div>
+      <div class="set-actions"><label class="btn" for="set-rep" data-testid="act-load-rep">${ownRep && !REP.data ? "Load a repertoire file" : "Load a different file"}</label><input type="file" id="set-rep" accept=".json,application/json" hidden>${REP.source === "upload" && !ownRep ? `<button class="btn ghost" data-act="rep-reset">Use the file on the site</button>` : ""}</div>
     </section>
     <section class="set-sec"><h3>Testing</h3>
       <div class="set-row"><label for="set-days">Pretend it's this many days later</label><input type="number" id="set-days" min="0" max="365" step="1" value="${DAY_OFFSET}"></div>
@@ -7031,18 +7036,18 @@ function renderSettings() {
 /*@@IF_PAID@@*/
   $("#set-body").insertAdjacentHTML("afterbegin", Pro.settingsHTML());
 /*@@END_PAID@@*/
-/*@@IF_PW@@*/
-  if (!PRO_CFG.shipRep) { const h = [...$("#set-body").querySelectorAll(".set-sec h3")].find((x) => /repertoire$/.test(x.textContent)); if (h) h.parentElement.remove(); }
-/*@@END_PW@@*/
 }
 // Save one setting and apply it.
 function setSetting(key, value) { const p = profile(); p.settings[key] = value; saveProfile(); applySettings(); }
 
-// Export: every saved document (cards, best times, XP, settings) in one JSON file.
+// Export: every saved document (cards, best times, XP, settings) in one JSON file, plus the repertoire file your openings come
+// from when it is part of your openings, so one file restores everything. Older copies of the app ignore the extra field.
 async function exportProgress() {
   const docs = {};
   for (const k of new Set([...Store.localKeys(), ...Object.keys(Store.mem)])) { const v = Store.get(k); if (v && typeof v === "object") docs[k] = v; }
-  const data = JSON.stringify({ app: "book-run", version: 1, exported: new Date().toISOString(), docs }, null, 1);
+  const out = { app: "book-run", version: 1, exported: new Date().toISOString(), docs };
+  if (REP.data && repOn()) out.repertoire = REP.data;
+  const data = JSON.stringify(out, null, 1);
   await saveFile(`book-run-progress-${dayKey(Date.now())}.json`, data, "Your progress", "Progress exported");
 }
 // The learning journal as its own file (the progress export above is unchanged, so old copies of the app can still read it).
@@ -7111,6 +7116,10 @@ async function importProgress(file) {
     const record = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
     if (!obj || obj.app !== "book-run" || !record(obj.docs)) throw new Error("it isn't a Book Run progress file");
     if (obj.version != null && obj.version !== 1) throw new Error("unsupported progress file version");
+    const rep = obj.repertoire == null ? null : obj.repertoire;
+    if (rep !== null && (!record(rep) || !Array.isArray(rep.chapters) || rep.chapters.length > 500 || rep.chapters.some((ch) => !record(ch))))
+      throw new Error("the repertoire in it can't be read");
+    const repText = rep && JSON.stringify(rep), repNew = !!rep && (!REP.data || JSON.stringify(REP.data) !== repText);
     const changes = [];
     for (const [k, v] of Object.entries(obj.docs)) {
       if (!/^(profile|custom|mylib|course_[A-Za-z0-9_-]+)$/.test(k)) continue;
@@ -7132,8 +7141,13 @@ async function importProgress(file) {
       if (cur) { for (const key of Object.keys(cur)) delete cur[key]; Object.assign(cur, merged); Store.put(k, cur); }
       else Store.put(k, merged);
     }
+    if (rep) {
+      // The file's repertoire becomes yours, as if you had loaded it in Settings, and its chapters join your openings.
+      if (repNew) { REP.data = rep; REP.source = "upload"; await idbPut("rep", repText); await idbPut("rep-pref", "upload"); }
+      const p = profile(); p.settings.repMine = true; saveProfile();
+    }
     applySettings(); loadCourses();
-    toast(`Imported ${plural(changes.length, "saved item")}`);
+    toast(`Imported ${plural(changes.length, "saved item")}${rep ? ` and your repertoire (${plural(rep.chapters.length, "chapter")})` : ""}`);
     renderSettings(); refreshView();
   } catch (e) { toast(`Couldn't import: ${e.message}`); }
 }
