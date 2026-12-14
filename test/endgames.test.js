@@ -132,6 +132,28 @@ test('you can make your next move while the opponent is thinking, and it plays r
   assert.equal(await page.evaluate(() => BookRun.eg.E.line[2].san), 'g3');
 });
 
+test('when you defend, the opponent presses: it pushes protected pawns, keeps pieces safe and avoids repeating', async (t) => {
+  const { page } = await setup(t);
+  const r = await page.evaluate(() => {
+    const eg = BookRun.eg, C = BookRun.Chess;
+    eg.setRandom(() => 0);
+    // Philidor: White (the opponent) to move, you defend with Black
+    const E = { side: 'b', chess: new C('4k3/R7/7r/3KP3/8/8/8/8 w - - 0 1'), seen: new Set() };
+    const push = eg.egTryScore(E, { uci: 'e5e6' });       // the rook can take on e6, but the king takes back
+    const hang = eg.egTryScore(E, { uci: 'a7a6' });       // the rook on h6 takes it for free
+    const fresh = eg.egTryScore(E, { uci: 'd5c5' });
+    const c = new C(E.chess.fen()); c.move('Kc5'); E.seen.add(eg.egPos(c));
+    const again = eg.egTryScore(E, { uci: 'd5c5' });
+    eg.setRandom(null);
+    return { push, hang, fresh, again };
+  });
+  assert.equal(r.push, 2.2);
+  assert.equal(r.hang, -3);
+  assert.equal(Math.round((r.fresh - r.again) * 10) / 10, 2.5);
+  // a mating move ranks first even though the tablebase gives it no distance to mate
+  assert.equal(await page.evaluate(() => BookRun.eg.egMag({ mate: true, dtm: null, dtz: -1 })), 0);
+});
+
 test('hints go from the idea, to the piece, to the move', async (t) => {
   const { page } = await setup(t);
   await start(page, 'key-squares', 'practice', [KEY]);

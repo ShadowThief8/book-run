@@ -8921,17 +8921,21 @@ function egBestMove(E, P) {
   if (E.need === 1) { const k = Math.min(...good.map(egMag)), top = good.filter((m) => egMag(m) === k); return top.find((m) => m.uci.endsWith("q")) || top[0]; }
   return good.map((m) => ({ m, s: egDrawScore(E, m) })).sort((a, b) => b.s - a.s)[0].m;
 }
-// How testing a drawing try by the opponent is for you: pawn pushes, checks and king walks toward you, nothing left hanging.
+// How testing a drawing try by the opponent is for you: pawn pushes, checks and king walks toward you; nothing left where you can
+// win it for free, and no going round in circles (a position seen before in this game).
 function egTryScore(E, m) {
   const ch = new Chess(E.chess.fen()), mv = egPlayUci(ch, m.uci);
   if (!mv) return -99;
+  const bot = egOther(E.side), guard = egAttacked(ch, bot);
   let s = egRand() * 1.5;
   if (mv.piece === "p") s += 2.2;
   if (ch.inCheck()) s += 1.2;
   if (mv.piece === "k") { const you = egKing(egPieces(ch), E.side); if (you && egD(mv.to, you) < egD(mv.from, you)) s += 0.8; }
-  if (ch.moves({ verbose: true }).some((x) => x.captured)) s -= 3;
+  if (ch.moves({ verbose: true }).some((x) => x.captured && (!guard.has(x.to) || EG_VAL[x.captured] > EG_VAL[x.piece]))) s -= 3;
+  if (E.seen && E.seen.has(egPos(ch))) s -= 2.5;
   return s;
 }
+const egPos = (ch) => ch.fen().split(" ").slice(0, 2).join(" ");   // a position for repetition: the board and who is to move
 // The opponent's move (Q: the tablebase's answer for the position, opponent to move). Lost: hold out as long as possible.
 // Won (only after a mistake): the fastest win. A draw: the try that sets you the most problems.
 function egBotPick(E, Q) {
@@ -9110,6 +9114,7 @@ async function egLoad(E, i, tries = 0) {
   }
   item.fen = fen;
   Object.assign(E, { fen0: fen, chess: new Chess(fen), goal, need, hold: L.hold || 10, dtm0: S0.dtm, posStart: Date.now() });
+  E.seen = new Set([egPos(E.chess)]);
   E.side = E.chess.turn();
   EG_RECENT.push(fen); if (EG_RECENT.length > 40) EG_RECENT.shift();
   App.main.cg.set({ orientation: E.side === "w" ? "white" : "black" });
@@ -9185,6 +9190,7 @@ async function egMove(uci) {
   Object.assign(E, { phase: "judge", hintLv: 0, hintText: "", shown: null, last: [mv.from, mv.to], movedAt: performance.now(), prev: { mv, before } });
   E.my++;
   E.line.push({ san: mv.san, me: true });
+  E.seen.add(egPos(E.chess));
   App.main.show(E.chess.fen(), { lastMove: E.last, check: E.chess.inCheck(), turn: E.chess.turn() });
   App.main.arrows([]); App.main.mark([]);
   Sound.play(mv.captured ? "capture" : "move");
@@ -9243,6 +9249,7 @@ async function egBot(E, g, Q) {
   if (!bm) return egError(E, new TbError("bad"), () => egRestartPos());
   E.last = [bm.from, bm.to];
   E.line.push({ san: bm.san, me: false });
+  E.seen.add(egPos(E.chess));
   App.main.show(E.chess.fen(), { lastMove: E.last, check: E.chess.inCheck(), turn: E.chess.turn() });
   Sound.play(bm.captured ? "ocapture" : "omove");
   srSay(`${egColor(egOther(E.side))} played ${bm.san}`);
@@ -9688,7 +9695,7 @@ async function egWatch(id) {
     if (EGW !== W) return;
     const ch = new Chess(fen), side = ch.turn(), S0 = await tbProbe(fen);
     const need = (L.goal === "auto" ? tbOut(S0.cat) === 1 : L.goal !== "draw") ? 1 : 0;
-    const D = { L, side, need, chess: ch };
+    const D = { L, side, need, chess: ch, seen: new Set([egPos(ch)]) };
     App.main.cg.set({ orientation: side === "w" ? "white" : "black" });
     App.main.show(fen, { check: ch.inCheck(), turn: side });
     let held = 0;
@@ -9701,6 +9708,7 @@ async function egWatch(id) {
       if (EGW !== W) return;
       const mv = egPlayUci(ch, m.uci);
       if (!mv) break;
+      D.seen.add(egPos(ch));
       App.main.show(ch.fen(), { lastMove: [mv.from, mv.to], check: ch.inCheck(), turn: ch.turn() });
       App.main.mark(egMarks(L, ch).marks);
       Sound.play(mv.captured ? "capture" : "move");
@@ -9754,7 +9762,7 @@ document.addEventListener("click", (e) => {
 });
 // For tests and the browser console (read-only use, plus a few switches to make games repeatable).
 const EG_HOOKS = {
-  get E() { return EG; }, get W() { return EGW; }, TB, EGD, EG_BY, tbProbe, tbOut, tbKey, tbClean, egTransform, egKeySquares, egPawnSquare, egPick, egVariants, egDoc, egRec, egMarks, egBox, egWhy, egGenFen,
+  get E() { return EG; }, get W() { return EGW; }, TB, EGD, EG_BY, tbProbe, tbOut, tbKey, tbClean, egTransform, egKeySquares, egPawnSquare, egPick, egVariants, egDoc, egRec, egMarks, egBox, egWhy, egGenFen, egTryScore, egPos, egMag,
   move: (uci) => egMove(uci),
   start: (id, mode, fens) => egStart(id, mode, fens),   // a set from chosen positions
   async best() { const E = EG; if (!E || !E.chess) return null; const P = await tbProbe(E.chess.fen()); const b = egBestMove(E, P); return b ? b.uci : null; },
