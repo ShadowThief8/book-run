@@ -665,7 +665,11 @@ window.BOOKRUN_ENDGAMES = {
     "8/8/6K1/4p3/3kP3/8/8/8 w - - 0 1",
     "1k6/8/2p5/2P5/8/3K4/8/8 w - - 0 1",
     "8/7K/6p1/5kP1/8/8/8/8 w - - 0 1",
-    "8/8/8/4K1p1/6Pk/8/8/8 w - - 0 1"
+    "8/8/8/4K1p1/6Pk/8/8/8 w - - 0 1",
+    "8/8/6K1/6p1/6Pk/8/8/8 w - - 0 1",
+    "8/1K6/2p5/2Pk4/8/8/8/8 w - - 0 1",
+    "8/6K1/6p1/5kP1/8/8/8/8 w - - 0 1",
+    "8/8/K7/1p6/1Pk5/8/8/8 w - - 0 1"
    ],
    "demo": "8/8/6K1/4p3/3kP3/8/8/8 w - - 0 1"
   },
@@ -2035,14 +2039,49 @@ window.BOOKRUN_ENDGAMES = {
    "a": "KP",
    "b": "KP",
    "fam": "pawn",
-   "name": "Pawn against pawn"
+   "name": "Pawn against pawn",
+   "hold": false,
+   "at": {
+    "win": {
+     "me.P": {
+      "rank": [
+       5,
+       6
+      ]
+     },
+     "op.P": {
+      "rank": [
+       3,
+       4
+      ],
+      "pawn": [
+       "me.P",
+       "apart",
+       2
+      ]
+     },
+     "me.K": {
+      "near": [
+       "me.P",
+       2
+      ]
+     },
+     "op.K": {
+      "near": [
+       "op.P",
+       2
+      ]
+     }
+    }
+   }
   },
   {
    "id": "PP-P",
    "a": "KPP",
    "b": "KP",
    "fam": "pawn",
-   "name": "Two pawns against one"
+   "name": "Two pawns against one",
+   "hold": false
   },
   {
    "id": "PP-PP",
@@ -2056,15 +2095,8 @@ window.BOOKRUN_ENDGAMES = {
    "a": "KPPP",
    "b": "KPP",
    "fam": "pawn",
-   "name": "Three pawns against two"
-  },
-  {
-   "id": "PPP-PPP",
-   "a": "KPP",
-   "b": "KPPP",
-   "fam": "pawn",
-   "name": "Two pawns against three",
-   "win": false
+   "name": "Three pawns against two",
+   "hold": false
   },
   {
    "id": "BB-K",
@@ -2087,14 +2119,16 @@ window.BOOKRUN_ENDGAMES = {
    "a": "KNP",
    "b": "K",
    "fam": "minor",
-   "name": "Knight and pawn against king"
+   "name": "Knight and pawn against king",
+   "hold": false
   },
   {
    "id": "BP-K",
    "a": "KBP",
    "b": "K",
    "fam": "minor",
-   "name": "Bishop and pawn against king"
+   "name": "Bishop and pawn against king",
+   "hold": false
   },
   {
    "id": "P-N",
@@ -2129,7 +2163,8 @@ window.BOOKRUN_ENDGAMES = {
    "a": "KBP",
    "b": "KB",
    "fam": "minor",
-   "name": "Bishop and pawn against bishop"
+   "name": "Bishop and pawn against bishop",
+   "win": false
   },
   {
    "id": "BP-N",
@@ -2150,7 +2185,8 @@ window.BOOKRUN_ENDGAMES = {
    "a": "KBPP",
    "b": "KB",
    "fam": "minor",
-   "name": "Bishop and two pawns against bishop"
+   "name": "Bishop and two pawns against bishop",
+   "hold": false
   },
   {
    "id": "NPP-N",
@@ -2171,21 +2207,24 @@ window.BOOKRUN_ENDGAMES = {
    "a": "KR",
    "b": "KP",
    "fam": "rook",
-   "name": "Rook against pawn"
+   "name": "Rook against pawn",
+   "hold": false
   },
   {
    "id": "R-PP",
    "a": "KR",
    "b": "KPP",
    "fam": "rook",
-   "name": "Rook against two pawns"
+   "name": "Rook against two pawns",
+   "hold": false
   },
   {
    "id": "R-PPP",
    "a": "KR",
    "b": "KPPP",
    "fam": "rook",
-   "name": "Rook against three pawns"
+   "name": "Rook against three pawns",
+   "hold": false
   },
   {
    "id": "RP-R",
@@ -2199,7 +2238,8 @@ window.BOOKRUN_ENDGAMES = {
    "a": "KRPP",
    "b": "KR",
    "fam": "rook",
-   "name": "Rook and two pawns against rook"
+   "name": "Rook and two pawns against rook",
+   "hold": false
   },
   {
    "id": "RPP-RP",
@@ -2220,35 +2260,40 @@ window.BOOKRUN_ENDGAMES = {
    "a": "KR",
    "b": "KN",
    "fam": "rook",
-   "name": "Rook against knight"
+   "name": "Rook against knight",
+   "win": false
   },
   {
    "id": "RP-B",
    "a": "KRP",
    "b": "KB",
    "fam": "rook",
-   "name": "Rook and pawn against bishop"
+   "name": "Rook and pawn against bishop",
+   "hold": false
   },
   {
    "id": "RP-N",
    "a": "KRP",
    "b": "KN",
    "fam": "rook",
-   "name": "Rook and pawn against knight"
+   "name": "Rook and pawn against knight",
+   "hold": false
   },
   {
    "id": "R-BP",
    "a": "KR",
    "b": "KBP",
    "fam": "rook",
-   "name": "Rook against bishop and pawn"
+   "name": "Rook against bishop and pawn",
+   "win": false
   },
   {
    "id": "R-NP",
    "a": "KR",
    "b": "KNP",
    "fam": "rook",
-   "name": "Rook against knight and pawn"
+   "name": "Rook against knight and pawn",
+   "win": false
   },
   {
    "id": "RB-R",
@@ -2262,35 +2307,40 @@ window.BOOKRUN_ENDGAMES = {
    "a": "KRN",
    "b": "KR",
    "fam": "rook",
-   "name": "Rook and knight against rook"
+   "name": "Rook and knight against rook",
+   "win": false
   },
   {
    "id": "Q-P",
    "a": "KQ",
    "b": "KP",
    "fam": "queen",
-   "name": "Queen against pawn"
+   "name": "Queen against pawn",
+   "hold": false
   },
   {
    "id": "Q-PP",
    "a": "KQ",
    "b": "KPP",
    "fam": "queen",
-   "name": "Queen against two pawns"
+   "name": "Queen against two pawns",
+   "hold": false
   },
   {
    "id": "Q-R",
    "a": "KQ",
    "b": "KR",
    "fam": "queen",
-   "name": "Queen against rook"
+   "name": "Queen against rook",
+   "hold": false
   },
   {
    "id": "Q-RP",
    "a": "KQ",
    "b": "KRP",
    "fam": "queen",
-   "name": "Queen against rook and pawn"
+   "name": "Queen against rook and pawn",
+   "hold": false
   },
   {
    "id": "QP-Q",
@@ -2304,21 +2354,24 @@ window.BOOKRUN_ENDGAMES = {
    "a": "KQ",
    "b": "KBB",
    "fam": "queen",
-   "name": "Queen against two bishops"
+   "name": "Queen against two bishops",
+   "hold": false
   },
   {
    "id": "Q-BN",
    "a": "KQ",
    "b": "KBN",
    "fam": "queen",
-   "name": "Queen against bishop and knight"
+   "name": "Queen against bishop and knight",
+   "hold": false
   },
   {
    "id": "Q-NN",
    "a": "KQ",
    "b": "KNN",
    "fam": "queen",
-   "name": "Queen against two knights"
+   "name": "Queen against two knights",
+   "hold": false
   },
   {
    "id": "Q-RB",

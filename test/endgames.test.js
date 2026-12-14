@@ -606,6 +606,11 @@ test('Your own: any pieces on each side, played from either side, and a plain an
   await nav(page, 'endgames/any/x-KQ-K/draw');
   await until(page, 'error');
   assert.equal(await text(page, 'eg-error'), 'None of the 8 positions Book Run made had the result you asked for: with best play this material is almost always lost for the side you play. Try Win instead.');
+  // against a bare king the task is to give mate, from a position that takes a while
+  await nav(page, 'endgames/any/x-KQ-K/win');
+  await until(page, 'move');
+  assert.match(await text(page, 'eg-goal'), /Give checkmate\./);
+  assert.ok((await page.evaluate(() => Math.abs(BookRun.eg.E.dtm0))) >= 15);
   // back on the Endgames page the builder shows the last material played
   await nav(page, 'endgames');
   await page.waitForSelector('[data-testid="eg-own"]');

@@ -10017,9 +10017,10 @@ const EG_ANY = Object.fromEntries((EGD.any || []).map((m) => [m.id, m]));
 // A practice "lesson" for one material: Win puts you on side a, Hold on side b. Positions are made and checked.
 function egAnyLesson(M, want) {
   const F = EG_FAM[M.fam] || { method: [], tip: "" }, hold = want === "draw", me = hold ? M.b : M.a, op = hold ? M.a : M.b;
-  return { id: `any-${M.id}-${hold ? "hold" : "win"}`, any: true, mid: M.id, name: M.name, group: "any", goal: hold ? "draw" : "win", level: 0, hold: 10,
+  const mate = op === "K" && !/P/.test(me);   // against a bare king it's a mate to give: most moves win, so take a long one
+  return { id: `any-${M.id}-${hold ? "hold" : "win"}`, any: true, mid: M.id, name: M.name, group: "any", goal: mate && !hold ? "mate" : hold ? "draw" : "win", level: 0, hold: 10,
     brief: M.name, method: F.method || [], tip: F.tip || "",
-    gen: { me, op, want: hold ? "draw" : "win", good: hold ? 2 : 3, len: 8, tries: 8, at: (M.at || {})[hold ? "draw" : "win"] || egAnyAt(me, op), order: (M.order || {})[hold ? "draw" : "win"] } };
+    gen: { me, op, want: hold ? "draw" : "win", good: hold ? 2 : 3, len: mate ? 15 : 8, long: mate || undefined, tries: mate ? 4 : 8, at: (M.at || {})[hold ? "draw" : "win"] || egAnyAt(me, op), order: (M.order || {})[hold ? "draw" : "win"] } };
 }
 // Where the action is: with pawns on the board, both kings start near the most advanced one (a race between distant kings
 // is rarely a test); without pawns, the pieces are placed freely.
