@@ -7,6 +7,10 @@ its own.
 Book Run is free software under the GNU General Public License, version 3 or later (see `LICENSE` and `NOTICE`). Use it for free
 at [bookrunchess.com](https://bookrunchess.com), or build and run your own copy from this repository. There is no paid version.
 
+Anything in the app is one search away: press `/` or `Ctrl+K` (`Cmd+K` on a Mac), or use the box at the top, and type an
+opening, a line by name or by its moves (`Traxler`, `e4 c5`, `4.Ng5`), an endgame (`Lucena`, `rook vs pawn`, `KRKP`) or a
+setting (`dark mode`, `export`). Press `?` for every keyboard shortcut.
+
 ## Build it
 
 Requirements: Python 3 and Node.js 18 or newer. There are no packages to install.
@@ -50,13 +54,14 @@ From the repository root, run
     npm install --no-save --package-lock=false playwright@1.57.0
     npx playwright install chromium
     python3 build.py
-    node --test test/training.test.js test/endgames.test.js
+    node --test test/training.test.js test/endgames.test.js test/finding.test.js
     python3 tools/launch/build-site.py
-    BOOKRUN_DIST_DIR=site-dist/app node --test test/training.test.js test/endgames.test.js
+    BOOKRUN_DIST_DIR=site-dist/app node --test test/training.test.js test/endgames.test.js test/finding.test.js
     node tools/launch/csp-check.js
 
 The training tests use fresh browser profiles and local build files. They exercise speedruns, touch input,
-continuous Trouble Spots, review pacing, pause and resume, and backup restoration. The endgame tests never contact Lichess:
+continuous Trouble Spots, review pacing, pause and resume, and backup restoration. The finding tests cover the search box,
+the menu and the tabs under it, the grouped Settings and the keyboard shortcuts. The endgame tests never contact Lichess:
 `test/tb-mock.js` answers like the tablebase, solving king and pawn, queen and rook endings exactly, with a few recorded real
 answers in `test/fixtures/tablebase.json` for the other lessons. Set `CHROME_PATH` to a local
 Chrome executable to use an installed browser. GitHub Actions runs these checks on pull requests against the

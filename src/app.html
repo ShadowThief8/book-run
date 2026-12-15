@@ -658,6 +658,86 @@ body[data-board="green"] { --sq-light: #ebecd0; --sq-dark: #779556; }
 .trust-note { font-size: 12px; color: var(--mute); margin: 4px 0 0; }
 .boot-why { display: block; margin-top: 8px; font-size: 12px; color: var(--mute); }
 .modal { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: rgba(5, 8, 10, 0.72); }
+/* ---------- finding your way: the menu's groups, section tabs, the settings index, shortcuts ---------- */
+html { scroll-padding-top: 84px; }
+.sec-tabs { display: flex; gap: 4px; margin: 0 0 20px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+.sec-tabs::-webkit-scrollbar { display: none; }
+.sec-tabs a { flex: none; padding: 10px 14px; margin-bottom: -1px; border-bottom: 2px solid transparent; color: var(--mute); font-weight: 600; font-size: 14px; text-decoration: none; white-space: nowrap; }
+.sec-tabs a:hover { color: var(--chalk); }
+.sec-tabs a[aria-current="page"] { color: var(--chalk); border-bottom-color: var(--gold); }
+.modal-card.settings-card, .modal-card.keys-card { padding-top: 0; }
+.settings-card > *, .keys-card > * { min-width: 0; }   /* the index row scrolls on a phone instead of widening the window */
+.set-top { position: sticky; top: 0; z-index: 2; margin: 0 -22px; padding: 22px 22px 12px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.set-top .set-head { padding-bottom: 10px; }
+.set-jump { display: flex; gap: 6px; flex-wrap: wrap; }
+.set-jump button { height: 30px; padding: 0 11px; border-radius: 99px; border: 1px solid var(--line); background: transparent; color: var(--mute); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.set-jump button:hover, .set-jump button:focus-visible { color: var(--chalk); border-color: var(--line-hi); }
+#set-body > .set-sec:first-child { border-top: 0; }
+.set-sec { margin: 0 -12px; padding-inline: 12px; border-radius: 10px; outline: none; }
+.set-sec.flash { animation: set-flash 1.8s ease-out; }
+@keyframes set-flash { 0%, 35% { background: rgba(var(--gold-rgb), 0.16); } 100% { background: transparent; } }
+.set-label { margin: 0; font-size: 13px; font-weight: 600; color: var(--mute); }
+@media (max-width: 560px) { .set-jump { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-right: -22px; padding-right: 22px; } .set-jump::-webkit-scrollbar { display: none; } .set-jump button { flex: none; } }
+.keys-card .set-head { position: sticky; top: 0; z-index: 2; margin: 0 -22px; padding: 22px 22px 10px; background: var(--panel); }
+.keys-sec { padding: 12px 0; border-top: 1px solid var(--line); }
+.keys-sec h3 { margin: 0 0 8px; font-size: 15px; }
+.keys-sec dl { margin: 0; display: grid; gap: 7px; }
+.keys-sec dl > div { display: grid; grid-template-columns: minmax(140px, 0.8fr) minmax(0, 1.2fr); gap: 14px; align-items: center; font-size: 14px; }
+.keys-sec dt { color: var(--chalk); font-size: 13px; }
+.keys-sec dd { margin: 0; color: var(--mute); }
+.keys-sec kbd, .set-help kbd { opacity: 0.9; font-size: 11px; padding: 3px 6px; }
+/* the endgames card on Today, the jump row on Endgames, and endgames on Progress */
+.eg-today { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px 20px; align-items: center; padding: 14px 16px; margin: -16px 0 30px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); }
+.eg-today-main { display: flex; align-items: center; gap: 14px; min-width: 0; color: inherit; text-decoration: none; }
+.eg-today-main > svg { width: 28px; height: 28px; flex: none; color: var(--gold); }
+.eg-today-main > span { display: grid; gap: 4px; min-width: 0; flex: 1; }
+.eg-today-main:hover .mode-k { text-decoration: underline; text-underline-offset: 3px; }
+.eg-today .mode-k { font-size: 22px; }
+.eg-today-bar { display: block; height: 6px; max-width: 280px; margin-top: 4px; border-radius: 99px; background: var(--raise); overflow: hidden; }
+.eg-today-bar i { display: block; height: 100%; background: var(--gold); }
+.eg-today-n { font-size: 12px; color: var(--mute); }
+.eg-today-go { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.eg-today-go svg { width: 16px; height: 16px; }
+@media (max-width: 760px) { .eg-today { grid-template-columns: minmax(0, 1fr); } .eg-today-go { justify-content: flex-start; } }
+.eg-jump { display: flex; gap: 8px; flex-wrap: wrap; margin: -12px 0 28px; }
+.eg-jump button { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 13px; border-radius: 99px; border: 1px solid var(--line); background: var(--panel); color: var(--chalk); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.eg-jump button:hover { border-color: var(--line-hi); background: var(--raise); }
+.eg-jump button span { color: var(--mute); font-family: var(--font-mono); font-size: 11px; font-weight: 500; }
+.eg-prog-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px 24px; align-items: center; padding: 16px 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
+.eg-prog-groups { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px 28px; }
+.eg-prog-groups li { display: grid; grid-template-columns: minmax(0, 1fr) 80px auto; gap: 10px; align-items: center; font-size: 14px; }
+.eg-prog-groups b { font-family: var(--font-mono); font-size: 12px; font-weight: 500; color: var(--mute); }
+.eg-prog .cnt-bar i { background: var(--gold); }
+@media (max-width: 960px) { .eg-prog-top { grid-template-columns: minmax(0, 1fr); } }
+.op-empty b { display: block; margin-bottom: 6px; color: var(--chalk); }
+/* ---------- search: the box in the top bar and the dialog ---------- */
+.top-srch { display: inline-flex; align-items: center; gap: 10px; height: 36px; min-width: 0; flex: 0 1 360px; padding: 0 10px 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--mute); font: inherit; font-size: 14px; cursor: pointer; }
+.top-srch svg { width: 18px; height: 18px; flex: none; }
+.top-srch:hover, .top-srch:focus-visible { color: var(--chalk); border-color: var(--mute); }
+.top-srch-l { flex: 1; min-width: 0; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.top-srch kbd { flex: none; }
+body[data-view="session"] .top-srch, body[data-view="egplay"] .top-srch { display: none; }
+@media (max-width: 720px) { .top-srch { flex: none; width: 36px; height: 36px; padding: 0; justify-content: center; } .top-srch-l, .top-srch kbd { display: none; } }
+@media (max-width: 560px) { .top-srch { width: 34px; height: 34px; } }
+/* the classic design on a small phone: the logo without its name, so search fits in the bar */
+@media (max-width: 400px) { body:not([data-ui="v2"]) .wordmark > span { display: none; } }
+.srch { place-items: start center; padding-top: min(12vh, 96px); }
+.srch-card { width: min(640px, 100%); max-height: min(660px, calc(100vh - 2 * min(12vh, 96px))); display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35); overflow: hidden; }
+.srch-box { display: flex; align-items: center; gap: 10px; padding: 10px 12px 10px 16px; border-bottom: 1px solid var(--line); }
+.srch-box svg { width: 20px; height: 20px; flex: none; color: var(--mute); }
+.srch-box input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--chalk); font: inherit; font-size: 17px; padding: 8px 0; }
+.srch-x { flex: none; padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--mute); font: 600 11px/1 var(--font-mono); cursor: pointer; }
+.srch-res { overflow-y: auto; padding: 4px 8px 10px; }
+.srch-g { margin: 12px 8px 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--mute); }
+.srch-it { display: grid; gap: 2px; padding: 9px 10px; border-radius: 10px; cursor: pointer; }
+.srch-it[aria-selected="true"] { background: var(--raise); box-shadow: inset 3px 0 0 var(--gold); }
+.srch-t { font-weight: 600; color: var(--chalk); }
+.srch-s { font-size: 13px; color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.srch-more .srch-t { color: var(--learn); }
+.srch-empty, .srch-hint { margin: 0; padding: 14px 10px 6px; color: var(--mute); font-size: 14px; }
+.srch-hint b { color: var(--chalk); font-weight: 600; }
+@media (max-width: 640px) { .srch { padding: 0; } .srch-card { width: 100%; height: 100%; max-height: none; border-radius: 0; border: 0; } .srch-box input { font-size: 16px; } }
+
 .modal-card { width: min(640px, 100%); max-height: calc(100% - 32px); overflow-y: auto; display: grid; gap: 10px; padding: 22px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6); }
 .modal-card h2 { font-family: var(--font-display); font-weight: 800; font-size: 32px; text-transform: uppercase; letter-spacing: 0.03em; margin: 0 0 4px; line-height: 1; }
 .modal-card label, .modal-card legend { font-size: 13px; font-weight: 600; color: var(--mute); }
@@ -974,6 +1054,7 @@ a.card.add { text-decoration: none; }
 .unlock { position: fixed; z-index: 70; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translate(-50%, 16px); opacity: 0; pointer-events: none; display: grid; gap: 1px; min-width: 240px; max-width: min(92vw, 420px); padding: 11px 16px; border-radius: 14px; background: var(--raise); border: 1px solid var(--gold); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55); transition: opacity 0.25s, transform 0.25s; text-align: center; }
 .unlock.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
 .unlock { padding-right: 44px !important; }
+@media (min-width: 801px) { .unlock { left: auto; right: 24px; transform: translate(0, 16px); } .unlock.show { transform: none; } }
 .unlock .ul-x { position: absolute; top: 6px; right: 6px; width: 32px; height: 32px; border: 0; border-radius: 8px; background: transparent; color: var(--mute); font-size: 20px; line-height: 1; cursor: pointer; }
 .unlock .ul-x:hover, .unlock .ul-x:focus-visible { color: var(--chalk); background: var(--wash-2); }
 .unlock .ul-k { font-size: 10px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold); }
@@ -1028,13 +1109,17 @@ body[data-ui="v2"] .rail a, body[data-ui="v2"] .rail button, body[data-ui="v2"] 
 body[data-ui="v2"] .rail-brand { display: flex; align-items: center; gap: 10px; padding: 4px 10px 22px; font-family: var(--font-display); font-weight: 900; font-size: 24px; letter-spacing: 0.02em; text-transform: uppercase; color: var(--chalk); }
 body[data-ui="v2"] .rail-brand .glyph { width: 28px; height: 28px; border-radius: 6px; }
 body[data-ui="v2"] .rail-brand b { color: var(--gold); margin-left: 0.18em; font-weight: 900; }
-body[data-ui="v2"] .rail-main, body[data-ui="v2"] .rail-more { display: grid; gap: 4px; }
-body[data-ui="v2"] .rail-label { margin: 22px 10px 8px; font-size: 11px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--mute); }
+body[data-ui="v2"] .rail-main { display: grid; gap: 4px; }
 body[data-ui="v2"] .rail a, body[data-ui="v2"] .rail-foot button { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 8px 12px; border-radius: 10px; border: 0; background: none; color: var(--mute); font-weight: 600; font-size: 14px; cursor: pointer; width: 100%; text-align: left; }
 body[data-ui="v2"] .rail a svg, body[data-ui="v2"] .rail-foot svg, body[data-ui="v2"] .bbar svg { width: 20px; height: 20px; flex: none; }
 body[data-ui="v2"] .rail a:hover, body[data-ui="v2"] .rail-foot button:hover { background: var(--raise); color: var(--chalk); }
 body[data-ui="v2"] .rail a[aria-current="page"], body[data-ui="v2"] .bbar a[aria-current="page"] { background: var(--raise); color: var(--chalk); }
 body[data-ui="v2"] .rail a[aria-current="page"] svg, body[data-ui="v2"] .bbar a[aria-current="page"] svg { color: var(--gold); }
+body[data-ui="v2"] .rail a[aria-current="true"] { color: var(--chalk); }
+body[data-ui="v2"] .rail a[aria-current="true"] svg, body[data-ui="v2"] .bbar a[aria-current="true"] svg { color: var(--gold); }
+body[data-ui="v2"] .bbar a[aria-current="true"] { background: var(--raise); color: var(--chalk); }
+body[data-ui="v2"] .rail-sub { display: grid; gap: 2px; margin: 0 0 6px; }
+body[data-ui="v2"] .rail a.sub { min-height: 34px; padding: 6px 12px 6px 44px; font-size: 13px; font-weight: 500; }
 body[data-ui="v2"] .rail-foot { margin-top: auto; padding-top: 18px; }
 /* slim header: the brand lives in the rail on wide screens, and streak and level stay but quietly */
 body[data-ui="v2"] .topbar { padding-top: 6px; padding-bottom: 6px; min-height: 52px; }
@@ -1043,7 +1128,7 @@ body[data-ui="v2"] .top-stats .chip svg { width: 14px; height: 14px; }
 body[data-ui="v2"] .top-stats .chip b { font-weight: 700; color: var(--chalk); }
 body[data-ui="v2"] .top-stats .rank-chip, body[data-ui="v2"] .top-stats [data-act="sound"] { display: none; }
 body[data-ui="v2"] .top-stats > .btn.sm { background: transparent; }
-body[data-ui="v2"] .top-stats > .btn.sm .hide-sm { display: none; }
+@media (max-width: 1079px) { body[data-ui="v2"] .top-stats > .btn.sm .hide-sm { display: none; } }
 body[data-ui="v2"][data-view="session"] .top-stats .chip { border-color: transparent; }
 body[data-ui="v2"][data-view="session"] .top-stats .due-chip, body[data-ui="v2"][data-view="session"] .top-stats > .btn.sm { display: none; }
 @media (min-width: 801px) {
@@ -1056,7 +1141,11 @@ body[data-ui="v2"][data-view="session"] .top-stats .due-chip, body[data-ui="v2"]
 }
 @media (max-width: 800px) {
   body[data-ui="v2"] .bbar { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; inset: auto 0 0 0; z-index: 35; background: var(--panel); border-top: 1px solid var(--line); padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); }
-  body[data-ui="v2"] .bbar a { display: grid; justify-items: center; gap: 3px; padding: 6px 4px; min-height: 52px; border-radius: 10px; font-size: 11px; font-weight: 600; color: var(--mute); }
+  body[data-ui="v2"] .bbar a, body[data-ui="v2"] .bbar button { display: grid; justify-items: center; align-content: center; gap: 3px; padding: 6px 4px; min-height: 52px; border: 0; border-radius: 10px; background: none; font: inherit; font-size: 11px; font-weight: 600; color: var(--mute); cursor: pointer; }
+  body[data-ui="v2"] .top-srch { display: none; }
+  body[data-ui="v2"] .toast { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+  body[data-ui="v2"] .unlock { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
+  body[data-ui="v2"][data-view="session"] .toast, body[data-ui="v2"][data-view="session"] .unlock, body[data-ui="v2"][data-view="egplay"] .toast, body[data-ui="v2"][data-view="egplay"] .unlock { bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
   body[data-ui="v2"] main { padding-bottom: 96px; }
   body[data-ui="v2"] .foot { padding-bottom: 88px; }
   body[data-ui="v2"][data-view="session"] .bbar, body[data-ui="v2"][data-kind] .bbar { display: none; }
@@ -1455,6 +1544,7 @@ body[data-ui="v2"][data-view="egplay"] .top-stats .due-chip, body[data-ui="v2"][
     <svg class="glyph" viewBox="0 0 20 20" aria-hidden="true"><rect width="10" height="10" style="fill: var(--sq-light)"/><rect x="10" width="10" height="10" style="fill: var(--sq-dark)"/><rect y="10" width="10" height="10" style="fill: var(--sq-dark)"/><rect x="10" y="10" width="10" height="10" style="fill: var(--gold)"/></svg>
     <span>Book<span class="wm-run">Run</span></span>
   </a>
+  <button type="button" class="top-srch" data-act="search" data-testid="act-search" aria-label="Search (press /)" aria-keyshortcuts="/ Control+K Meta+K"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg><span class="top-srch-l">Search openings, lines, endgames</span><kbd>/</kbd></button>
   <div class="top-stats" id="top-stats"></div>
 </header>
 <nav class="rail" id="rail" aria-label="Main"></nav>
@@ -1487,8 +1577,20 @@ body[data-ui="v2"][data-view="egplay"] .top-stats .due-chip, body[data-ui="v2"][
 </div>
 <div class="modal" id="settings" hidden>
   <div class="modal-card settings-card" role="dialog" aria-modal="true" aria-labelledby="set-title">
-    <div class="set-head"><h2 id="set-title">Settings</h2><button class="btn ghost sm" data-act="close-settings" data-testid="act-close-settings">Done</button></div>
+    <div class="set-top"><div class="set-head"><h2 id="set-title">Settings</h2><button class="btn ghost sm" data-act="close-settings" data-testid="act-close-settings">Done</button></div><nav class="set-jump" id="set-jump" aria-label="Settings sections"></nav></div>
     <div id="set-body"></div>
+  </div>
+</div>
+<div class="modal" id="keys" hidden>
+  <div class="modal-card keys-card" role="dialog" aria-modal="true" aria-labelledby="keys-title">
+    <div class="set-head"><h2 id="keys-title">Keyboard shortcuts</h2><button class="btn ghost sm" data-act="close-keys" data-testid="act-close-keys">Done</button></div>
+    <div id="keys-body"></div>
+  </div>
+</div>
+<div class="modal srch" id="srch" hidden>
+  <div class="srch-card" role="dialog" aria-modal="true" aria-label="Search">
+    <div class="srch-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg><input id="srch-q" type="text" autocomplete="off" spellcheck="false" enterkeyhint="go" placeholder="Openings, lines, endgames, settings" role="combobox" aria-expanded="true" aria-controls="srch-res" aria-autocomplete="list" aria-label="Search" data-testid="srch-q"><button type="button" class="srch-x" data-act="srch-close" aria-label="Close search">Esc</button></div>
+    <div class="srch-res" id="srch-res" role="listbox" aria-label="Results" data-testid="srch-res"></div>
   </div>
 </div>
 <div class="modal" id="confirm" hidden>
@@ -2770,6 +2872,7 @@ function levelCounts() {
 }
 // The rank card on the home screen.
 function rankCardHTML(link = true) {
+  const here = link === "progress";
   const info = rankInfo(), lv = levelCounts();
   const pct = Math.round(100 * Math.max(0.02, info.pct));
   return `<section class="rank-card" aria-label="Your rank">
@@ -2779,7 +2882,7 @@ function rankCardHTML(link = true) {
       <div class="rank-bar" role="img" aria-label="${info.next ? `${info.n} of ${info.next.min} lines` : "Top rank"}"><i style="width:${pct}%"></i></div>
       <p class="rank-next">${info.next ? `<b>${info.n}</b> of <b>${info.next.min}</b> lines mastered to reach <b>${esc(info.next.name)}</b>` : `You've reached the top rank with <b>${info.n}</b> lines mastered.`}</p>
       ${link ? `<p class="rank-next">Trophies <b>${roadBest().toLocaleString()}</b>${nextReward() ? `. Next reward at <b>${nextReward().at.toLocaleString()}</b>: ${esc(nextReward().name)}.` : ""}</p>
-      <p class="rank-links"><a class="rank-link" href="#leaders" data-testid="rank-leaders">See the leaderboard</a> <a class="rank-link" href="#me" data-testid="rank-profile">Your profile</a> <a class="rank-link" href="#road" data-testid="rank-road">Trophy road</a></p>` : ""}
+      ${here ? "" : `<p class="rank-links">${HAS_LEADERS ? `<a class="rank-link" href="#leaders" data-testid="rank-leaders">See the leaderboard</a> ` : ""}<a class="rank-link" href="#me" data-testid="rank-profile">Your profile</a> <a class="rank-link" href="#road" data-testid="rank-road">Trophy road</a></p>`}` : ""}
       <ol class="rank-steps" aria-hidden="true">${RANKS.map((r, i) => `<li class="${i < info.i ? "done" : i === info.i ? "on" : ""}" title="${esc(r.name)}: ${r.min} lines"></li>`).join("")}</ol>
     </div>
     <div class="rank-lv">
@@ -3197,6 +3300,8 @@ const normText = (s) => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ
 function libHay(o) {
   return { name: normText(o.name), eco: o.eco.toLowerCase(), lines: normText(o.lines.map((l) => l[0]).join(" | ")), moves: " " + o.lines.map((l) => l[1].toLowerCase()).join(" | ") + " " };
 }
+// One move in the notation people type, lower case, without check signs: e4, nxe5, exd5, e8=q, o-o.
+const SAN_RE = /^([kqrbn][a-h]?[1-8]?x?[a-h][1-8](=?[qrbn])?|[a-h](x[a-h])?[1-8](=?[qrbn])?|o-o(-o)?)$/;
 // Is an ECO code like "b90" inside a range like "B90-B99"?
 function ecoHit(eco, t) {
   if (!/^[a-e]\d\d$/.test(t)) return false;
@@ -3210,7 +3315,24 @@ function libSearch(q, side = "all") {
   const pool = side === "white" || side === "black" ? all.filter((o) => o.side === side) : all;
   const toks = normText(q).replace(/defence/g, "defense").replace(/\b\d+\.(\.\.)?\s*/g, " ").split(/[\s,;:]+/).filter((t) => t && t !== "the");
   if (!toks.length) return pool.slice().sort((a, b) => b.pop - a.pop || a.name.localeCompare(b.name));
-  const phrase = " " + toks.join(" ") + " ";
+  const phrase = " " + toks.map((t) => t.replace(/[+#!?]+$/, "")).join(" ") + " ";
+  // only moves ("e4 c5", "1.d4 Nf6 2.c4", "4.Ng5"): openings whose lines start that way (or reach it on that move) first, by how many
+  // of their lines do; then openings that reach those moves later in a line
+  const Q = lineQuery(q);
+  if (Q.length && Q.every((t) => t.san)) {
+    const at = Q[0].no ? (Q[0].no - 1) * 2 + (Q[0].black ? 1 : 0) : 0, pinned = !!Q[0].no, out = [];
+    for (const o of pool) {
+      const T = o._h.mvt || (o._h.mvt = o.lines.map((l) => l[1].toLowerCase().replace(/[+#]/g, "").split(" ")));
+      let start = 0, later = 0;
+      for (const m of T) {
+        if (Q.every((t, k) => m[at + k] === t.san)) start++;
+        else if (!pinned) { for (let i = 1; i + Q.length <= m.length; i++) if (Q.every((t, k) => m[i + k] === t.san)) { later++; break; } }
+      }
+      if (!start && !later) continue;
+      out.push({ o, score: (start ? 100 + (200 * start) / T.length : 20 + (40 * later) / T.length) + o.pop * 2 - o.name.length * 0.05 });
+    }
+    if (out.length) return out.sort((a, b) => b.score - a.score || a.o.name.localeCompare(b.o.name)).map((x) => x.o);
+  }
   const out = [];
   for (const o of pool) {
     const h = o._h;
@@ -3744,20 +3866,38 @@ function navKey() {
   if (id === "leaders" || id === "road" || id === "browse") return id;
   return "openings";   // an opening, a "why" page, the list itself
 }
+const HAS_LEADERS = /*@@IF_PW@@*/false/*@@ELSE_PW@@*/true/*@@END_PW@@*/;   // the shared leaderboard works inside Claude; the public site has none
+const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || "");
+// The menu (v2): four places, with the pages that belong to each right under it, so nothing hides behind "More".
+const NAV = [
+  { id: "today", label: "Today", href: "#", icon: "today" },
+  { id: "openings", label: "Openings", href: "#openings", icon: "book", subs: [["find", "Opening library", "#find"], ["browse", "All my lines", "#browse"]] },
+  { id: "endgames", label: "Endgames", href: "#endgames", icon: "pawn" },
+  { id: "progress", label: "Progress", href: "#me", icon: "bars", subs: [["road", "Trophy road", "#road"], ["leaders", "Leaderboard", "#leaders"]] },
+];
+const navSection = (k) => (NAV.find((n) => n.id === k || (n.subs || []).some(([id]) => id === k)) || NAV[1]).id;
+const navSubs = (n) => (n.subs || []).filter(([id]) => id !== "leaders" || HAS_LEADERS);
 function renderNav() {
   const rail = $("#rail"), bbar = $("#bbar");
   if (!rail || !bbar) return;
   if (uiMode() !== "v2") { rail.innerHTML = ""; bbar.innerHTML = ""; return; }
-  const k = navKey();
-  const main = [["today", "Today", "#", ICON.today], ["openings", "My openings", "#openings", ICON.book, "Openings"], ["find", "Find openings", "#find", ICON.search, "Find"], ["endgames", "Endgames", "#endgames", ICON.pawn], ["progress", "Progress", "#me", ICON.bars]];
-  const more = [["leaders", "Leaderboard", "#leaders", ICON.cup], ["road", "Trophy road", "#road", ICON.flame], ["browse", "Line browser", "#browse", ICON.book]];
-  const item = ([id, label, href, ic]) => `<a href="${href}" data-nav="${id}" data-testid="nav-${id}" ${k === id ? 'aria-current="page"' : ""}>${ic}<span>${label}</span></a>`;
+  const k = navKey(), sec = navSection(k);
+  // the page you are on is "page"; its section, when you are on one of the pages under it, is "true"
+  const cur = (id) => (k === id ? ' aria-current="page"' : sec === id ? ' aria-current="true"' : "");
+  const link = (id, label, href, ic, cls = "") => `<a href="${href}" data-nav="${id}" data-testid="nav-${id}"${cls ? ` class="${cls}"` : ""}${cur(id)}>${ic || ""}<span>${label}</span></a>`;
   rail.innerHTML = `<a class="rail-brand" href="#" aria-label="BookRun, Today"><svg class="glyph" viewBox="0 0 20 20" aria-hidden="true"><rect width="10" height="10" style="fill: var(--sq-light)"/><rect x="10" width="10" height="10" style="fill: var(--sq-dark)"/><rect y="10" width="10" height="10" style="fill: var(--sq-dark)"/><rect x="10" y="10" width="10" height="10" style="fill: var(--sq-light)"/></svg><span>Book<b>Run</b></span></a>
-    <div class="rail-main">${main.map(item).join("")}</div>
-    <p class="rail-label">More</p>
-    <div class="rail-more">${more.map(item).join("")}</div>
+    <div class="rail-main">${NAV.map((n) => link(n.id, n.label, n.href, ICON[n.icon]) + (navSubs(n).length ? `<div class="rail-sub">${navSubs(n).map(([id, l, h]) => link(id, l, h, "", "sub")).join("")}</div>` : "")).join("")}</div>
     <div class="rail-foot"><button type="button" data-act="settings" data-testid="nav-settings">${ICON.sliders}<span>Settings</span></button></div>`;
-  bbar.innerHTML = main.map(([id, label, href, ic, short]) => item([id, short || label, href, ic])).join("");   // shorter names fit five tabs on a phone
+  // the phone bar: the four places, and search
+  bbar.innerHTML = NAV.map((n) => link(n.id, n.label, n.href, ICON[n.icon])).join("") + `<button type="button" data-act="search" data-nav="search" data-testid="nav-search">${ICON.search}<span>Search</span></button>`;
+}
+// The row of tabs at the top of each page in a section (v2), so the pages next to this one are one tap away.
+function secTabsHTML(on) {
+  if (uiMode() !== "v2") return "";
+  const n = NAV.find((x) => x.id === navSection(on));
+  if (!n || !navSubs(n).length) return "";
+  const tabs = [[n.id, n.id === "openings" ? "My openings" : n.label, n.href], ...navSubs(n)];
+  return `<nav class="sec-tabs" aria-label="${esc(n.label)}" data-testid="sec-tabs">${tabs.map(([id, l, h]) => `<a href="${h}" data-testid="tab-${id}"${id === on ? ' aria-current="page"' : ""}>${l}</a>`).join("")}</nav>`;
 }
 
 function renderTopbar() {
@@ -3766,7 +3906,7 @@ function renderTopbar() {
   const due = COURSES.length ? todaysPlan().due : 0;
   $("#top-stats").innerHTML = `
     ${due ? `<a class="chip due-chip" href="#reviews" title="Start your reviews"><b>${due}</b><span class="chip-l">${due === 1 ? "review" : "reviews"} due</span></a>` : ""}
-    <a class="chip rank-chip hide-sm" href="#leaders" title="Your rank: ${masteredLines()} lines mastered. Open the leaderboard.">${esc(rankInfo().rank.name)}</a>
+    <a class="chip rank-chip hide-sm" href="${HAS_LEADERS ? "#leaders" : "#me"}" title="Your rank: ${masteredLines()} lines mastered. ${HAS_LEADERS ? "Open the leaderboard." : "See your progress."}">${esc(rankInfo().rank.name)}</a>
     <span class="chip" title="Days in a row with practice">${ICON.flame}<b>${st}</b><span class="chip-l">day streak</span></span>
     <span class="chip lvl-chip" title="${p.xp || 0} XP">Lv <b>${lv.lvl}</b><span class="xp" aria-hidden="true"><i style="width:${Math.round((100 * lv.into) / lv.need)}%"></i></span></span>
     <button class="icon-btn hide-sm" data-act="sound" aria-pressed="${Sound.on}" aria-label="${Sound.on ? "Mute sounds" : "Turn sounds on"}">${Sound.on ? ICON.soundOn : ICON.soundOff}</button>
@@ -4023,7 +4163,7 @@ function showToday() {
 }
 
 // My openings (v2). The existing design has no such page: it is Home.
-function showOpenings() { if (uiMode() === "v2" && COURSES.some((c) => !c.broken && c.source !== "builtin")) showMyOpenings(); else showHome(); }
+function showOpenings() { if (uiMode() === "v2") showMyOpenings(); else showHome(); }
 const OPEN_PAGE = 20;
 function openingRows() {
   const o = App.op, q = o.q.trim().toLowerCase();
@@ -4059,7 +4199,7 @@ function renderOpeningList() {
   destroyBoards();
   const filters = [["all", "All"], ["white", "White"], ["black", "Black"], ["due", "Due"], ["archived", `Archived${archivedN ? " " + archivedN : ""}`]];
   $("#op-filters").innerHTML = filters.map(([k, l]) => `<button data-op-f="${k}" data-testid="opf-${k}" aria-pressed="${o.f === k}">${l}</button>`).join("");
-  $("#op-list").innerHTML = shown.length ? shown.map(openingRowHTML).join("") : `<li class="op-empty" data-testid="op-empty">${o.q || o.f !== "all" ? "No openings match." + (o.f === "archived" ? "" : " Try a different search or filter.") : "No openings yet."}</li>`;
+  $("#op-list").innerHTML = shown.length ? shown.map(openingRowHTML).join("") : `<li class="op-empty" data-testid="op-empty">${o.q || o.f !== "all" ? "No openings match." + (o.f === "archived" ? "" : " Try a different search or filter.") : `<b>No openings yet.</b> Pick one from the <a href="#find">opening library</a>, ${LIB.data ? `let the <button class="linkish" data-act="guide-again">setup guide</button> suggest some, ` : ""}or paste your own as PGN.`}</li>`;
   $("#op-pager").innerHTML = rows.length > OPEN_PAGE
     ? `<span data-testid="op-range">${from + 1} to ${Math.min(rows.length, from + OPEN_PAGE)} of ${rows.length}</span><span class="op-pg"><button class="btn sm" data-op-page="-1" data-testid="op-prev" ${o.page ? "" : "disabled"}>Previous</button><button class="btn sm" data-op-page="1" data-testid="op-next" ${o.page < pages - 1 ? "" : "disabled"}>Next</button></span>`
     : `<span data-testid="op-range">${rows.length} ${rows.length === 1 ? "opening" : "openings"}</span>`;
@@ -4070,7 +4210,7 @@ function showMyOpenings() {
   setView("openings"); App.course = null;
   destroyBoards();
   if (!App.op) App.op = { q: "", f: "all", page: 0 };
-  app.innerHTML = `${resumeBannerHTML()}
+  app.innerHTML = `${resumeBannerHTML()}${secTabsHTML("openings")}
     <header class="op-head"><h1>My openings <span id="op-count" class="count"></span></h1>
       <div class="op-tools"><a class="btn gold" href="#find" data-testid="op-add">${ICON.plus}Add opening</a><button class="btn" data-act="import" data-testid="act-import">Paste a PGN</button></div></header>
     <div class="op-bar"><label class="op-search">${ICON.search}<input type="search" id="op-q" data-testid="op-q" placeholder="Search your openings" value="${esc(App.op.q)}" autocomplete="off" aria-label="Search your openings"></label>
@@ -4159,7 +4299,7 @@ function showHome() {
       <a class="drill" href="#browse"><span class="mode-k">Browse</span><span class="mode-v">Search your own lines by name or moves</span></a>
     </section>
     ${egCtaHTML()}
-    <a class="findbox" href="#find">${ICON.search}<span>Find an opening to add${LIB.data ? ` (${LIB.data.openings.length} to choose from)` : ""}</span><kbd>/</kbd></a>
+    <a class="findbox" href="#find">${ICON.search}<span>Find an opening to add${LIB.data ? ` (${LIB.data.openings.length} to choose from)` : ""}</span></a>
     ${groups.map(groupHTML).join("")}
     <section class="group"><div class="grid"><a class="card add" href="#find"><span>${ICON.plus}<br>Find an opening to add</span></a><button class="card add" data-act="import" data-testid="act-import"><span>${ICON.plus}<br>Paste an opening (PGN)</span></button></div></section>
     ${REP.report ? `<p class="data-note">${esc(repStatusText())}</p>` : ""}`;
@@ -4232,9 +4372,9 @@ function showFind() {
   destroyBoards();
   const total = LIB.data ? LIB.data.openings.length : 0;
   app.innerHTML = `
-    <p class="crumbs"><a href="#">&larr; ${uiMode() === "v2" ? "Today" : "Home"}</a></p>
+    ${uiMode() === "v2" ? secTabsHTML("find") : `<p class="crumbs"><a href="#">&larr; Home</a></p>`}
     <header class="page-head">
-      <h1 class="page-title">Find an opening</h1>
+      <h1 class="page-title">${uiMode() === "v2" ? "Opening library" : "Find an opening"}</h1>
       <p class="meta">${total ? `Search ${total} openings, add the ones you want to learn, then start learning. You can play either side of any of them.` : "The opening library didn't load. Reload the page, or paste your own opening as PGN below."}</p>
     </header>
     <div id="coach-wrap">${coachHTML()}</div>
@@ -4906,7 +5046,7 @@ function showLeaders() {
   const tot = myTotals();
   const other = mine.filter((c) => !countsFor(c));
   app.innerHTML = `
-    <p class="crumbs"><a href="#">&larr; ${uiMode() === "v2" ? "Today" : "Home"}</a></p>
+    ${uiMode() === "v2" ? secTabsHTML("leaders") : `<p class="crumbs"><a href="#">&larr; Home</a></p>`}
     <header class="page-head"><h1 class="page-title">Leaderboard</h1>
       <p class="meta">Ranked by how many openings you have memorized. Everyone is counted the same way, on the same official openings.</p>
       <p class="trust-note" data-testid="lb-trust">A casual board: scores are reported by each player's own browser and checked for plausibility, not verified.</p></header>
@@ -7079,8 +7219,8 @@ function showBrowser() {
   destroyBoards();
   const total = browsable().reduce((n, c) => n + c.lines.length, 0);
   app.innerHTML = `
-    <p class="crumbs"><a href="#">&larr; ${uiMode() === "v2" ? "Today" : "Home"}</a></p>
-    <header class="page-head"><h1 class="page-title">Line browser</h1><p class="meta">${total} lines. Search by name or by moves, then click a line to step through it.</p></header>
+    ${uiMode() === "v2" ? secTabsHTML("browse") : `<p class="crumbs"><a href="#">&larr; Home</a></p>`}
+    <header class="page-head"><h1 class="page-title">${uiMode() === "v2" ? "All my lines" : "Line browser"}</h1><p class="meta">${total ? `All ${total} lines of your openings. Search by name or by moves, then click a line to step through it.` : `No lines yet. Add an opening from the <a href="#find">opening library</a> and its lines show up here.`}</p></header>
     <label class="sr" for="browse-q">Search lines</label>
     <input type="search" id="browse-q" class="search" placeholder="Try Traxler, Milner-Barry, Nxe5 or 4.Ng5" autocomplete="off" spellcheck="false" value="${esc(App.browseQ || "")}">
     <p class="meta" id="browse-count"></p>
@@ -7090,19 +7230,38 @@ function showBrowser() {
 }
 // "4. d4" and "4.d4" should both match, so drop spaces after move numbers.
 function normQuery(q) { return String(q).toLowerCase().replace(/(\d+)\s*\.\s*(\.\.\s*)?/g, (m, n, dots) => `${n}.${dots ? ".." : ""}`).trim(); }
+// Search lines by name or by moves: "Traxler", "Nxe5", "4.Ng5", "e4 c5". A move matches a whole move ("c5" is not Bc5),
+// a move number pins it to that turn, and moves typed together must follow each other. Other words match the line's name.
+function lineQuery(q) {
+  return normQuery(q).split(/\s+/).filter(Boolean).map((raw) => {
+    const m = raw.match(/^(?:(\d+)\.(\.\.)?)?(.*)$/), san = (m[3] || "").replace(/[+#!?]+$/, "").replace(/^0-0(-0)?$/, (x) => x.replace(/0/g, "o"));
+    return SAN_RE.test(san) ? { san, no: m[1] ? +m[1] : 0, black: !!m[2] } : { word: raw };
+  });
+}
+function plyKeys(ln) { return ln._pk || (ln._pk = ln.nodes.map((n) => ({ san: n.san.toLowerCase().replace(/[+#]/g, ""), no: n.no, black: n.color === "b" }))); }
+// 0 when the line doesn't match; otherwise higher is better (3: the moves start the line, 2: in a row later, 1: by name only).
+function lineHit(ln, Q) {
+  for (const t of Q) if (t.word && !ln.search.includes(t.word)) return 0;
+  const mv = Q.filter((t) => t.san);
+  if (!mv.length) return 1;
+  const P = plyKeys(ln), fits = (t, p) => !!p && p.san === t.san && (!t.no || (p.no === t.no && p.black === t.black));
+  for (let i = 0; i + mv.length <= P.length; i++) if (mv.every((t, k) => fits(t, P[i + k]))) return i === 0 ? 3 : 2;
+  return 0;
+}
+// Every line of your openings that matches, best first within each opening.
+function findLines(q) {
+  const Q = lineQuery(q);
+  const groups = browsable().map((c) => ({ c, found: c.lines.map((ln) => ({ ln, sc: lineHit(ln, Q) })).filter((x) => x.sc) })).filter((g) => g.found.length);
+  for (const g of groups) g.found.sort((a, b) => b.sc - a.sc || a.ln.idx - b.ln.idx);
+  return groups;
+}
 // Show the lines that match the search.
 function renderBrowse() {
   const res = $("#browse-results");
   if (!res) return;
   const words = normQuery(App.browseQ || "").split(/\s+/).filter(Boolean);
-  const groups = [];
-  let hits = 0;
-  for (const c of browsable()) {
-    const found = c.lines.filter((ln) => words.every((w) => ln.search.includes(w)));
-    if (!found.length) continue;
-    hits += found.length;
-    groups.push({ c, found });
-  }
+  const groups = findLines(App.browseQ || "").map(({ c, found }) => ({ c, found: found.map((x) => x.ln) }));
+  const hits = groups.reduce((n, g) => n + g.found.length, 0);
   $("#browse-count").textContent = words.length ? `${plural(hits, "line")} found` : `${plural(hits, "line")} in ${plural(groups.length, "chapter")}`;
   let shown = 0;
   res.innerHTML = groups.map(({ c, found }) => {
@@ -7126,11 +7285,248 @@ function gotoLine(cid, idx) {
 }
 
 /* =========================================================
+   Search: one box at the top that finds anything. Your openings and every line in them (by name or by moves), the opening
+   library, endgame lessons and material, pages, and each setting by what people call it ("dark mode", "backup", "mute").
+   Opened with the box in the top bar, "/" or Ctrl/Cmd+K. Arrows choose, Enter goes, Escape closes.
+   ========================================================= */
+const SRCH = { items: [], sel: 0, back: null };
+const SRCH_GROUPS = { jump: "Jump to", mine: "Your openings", lines: "Your lines", eg: "Endgames", lib: "Opening library", page: "Pages", set: "Settings" };
+const SRCH_ORDER = ["jump", "mine", "lines", "eg", "lib", "page", "set"];
+const SRCH_CAP = { jump: 8, mine: 4, lines: 7, eg: 6, lib: 6, page: 5, set: 5 };
+// Lower case, no accents, words only; "vs" and "versus" read as "against" (rook vs pawn finds Rook against pawn).
+const srchNorm = (str) => " " + String(str || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9+#=]+/g, " ").replace(/ (vs|versus|v) /g, " against ").replace(/ (vs|versus)$/, " against").trim() + " ";
+// Every word typed must start a word of the item (or, from three letters, appear in it); words in the title count more.
+function srchScore(title, hay, toks) {
+  const T = srchNorm(title), H = srchNorm(hay) + T;
+  let sc = 0;
+  for (const t of toks) {
+    if (T.includes(" " + t)) sc += T.startsWith(" " + t) ? 4 : 3;
+    else if (H.includes(" " + t)) sc += 2;
+    else if (t.length >= 3 && H.includes(t)) sc += 1;
+    else return 0;
+  }
+  return sc + (T.trim() === toks.join(" ") ? 6 : 0);
+}
+const srchGo = (hash) => () => { srchClose(); if (location.hash.replace(/^#/, "") === hash) route(); else location.hash = hash; };
+const srchSet = (sec) => () => { srchClose(); openSettings(sec); };
+// Pages and settings, with the words people use for them.
+function srchStatic() {
+  const v2 = uiMode() === "v2", pl = COURSES.length ? todaysPlan() : { due: 0 };
+  const pages = [
+    ["Today", "Your practice for today", "home start daily plan dashboard", srchGo("")],
+    ["Start practice", "Today's reviews and new lines", "practice train play reps session go begin daily", srchGo("plan")],
+    ["Review due lines", pl.due ? plural(pl.due, "line") + " due" : "Nothing due right now", "review due spaced repetition", srchGo("reviews")],
+    ["Learn new lines", "The next lines of your openings", "learn new study", srchGo("new")],
+    ["Trouble spots", "Moves you keep missing", "trouble mistakes errors missed weak", srchGo("trouble")],
+    ["Traps", "Trap lines to spring", "trap traps tricks", srchGo("traps")],
+    ["Weakest lines", "Lines you have missed", "weakest weak worst hardest", srchGo("weakest")],
+    ["Blitz", "Five seconds a move", "blitz speed fast timed clock", srchGo("blitz")],
+    ["My openings", "Your repertoire", "openings repertoire courses list remove archive delete", srchGo("openings")],
+    ["Opening library", (LIB.data ? LIB.data.openings.length : 240) + " openings to add", "library add new find browse catalog explore", srchGo("find")],
+    ["Add an opening", "From the opening library", "add new opening start", srchGo("find")],
+    ["Paste a PGN", "Add your own lines", "import pgn paste own custom upload file lines", () => { srchClose(); openImport(); }],
+    ["All my lines", "Search every line you have", "lines line browser variations search moves", srchGo("browse")],
+    ["Endgames", "Lessons against a perfect opponent", "endgame endgames lessons tablebase", srchGo("endgames")],
+    ["Endgame review", "Lessons due for review", "endgame review due", srchGo("endgames/review")],
+    ["Random endgame", "Any material, made for you", "random any surprise endgame", () => { srchClose(); egAnyRandom(); }],
+    ["Every endgame", "Any material up to seven pieces", "every any material all endgames", () => { App.egJump = "eg-any"; srchGo("endgames")(); }],
+    ["Your own endgame", "Pick the pieces for each side", "own custom builder pieces material endgame", () => { App.egJump = "eg-own"; srchGo("endgames")(); }],
+    ["Progress", "Your rank, levels and recall", "progress stats statistics rank level xp profile history", srchGo("me")],
+    ["Trophy road", "Rewards you unlock", "trophy trophies road rewards unlock titles", srchGo("road")],
+    ...(HAS_LEADERS ? [["Leaderboard", "How you rank against other players", "leaderboard ranking players top", srchGo("leaders")]] : []),
+    ["Keyboard shortcuts", "Every key in one place", "keyboard shortcuts keys hotkeys help", () => { srchClose(); openKeys(); }],
+    ["Setup guide", "Questions to pick openings that fit you", "help guide tutorial onboarding setup start wizard", () => { srchClose(); openGuide(); }],
+  ].map(([t, sub, k, go]) => ({ g: "page", t, s: sub, k, go }));
+  const sets = [
+    ["Settings", "Everything you can change", "settings preferences options", srchSet("")],
+    ["New lines per day", "Training", "new lines per day limit daily", srchSet("training")],
+    ...(v2 ? [["Practice time per day", "Training", "time minutes goal daily practice length", srchSet("training")],
+      ["Variation names", "Training", "variation names show hide labels", srchSet("training")]] : []),
+    ["After a correct line", "Training", "auto advance continue next wait automatic", srchSet("training")],
+    ["Opponent notes", "Training", "opponent notes comments explanations", srchSet("training")],
+    ["Openings that give new lines", "New lines come from", "new lines come from active openings pause", srchSet("sources")],
+    ["Board colors", "Board and sound", "board colour color colors theme squares wood blue green style", srchSet("board")],
+    ["Animation speed", "Board and sound", "animation speed slow fast pieces move", srchSet("board")],
+    ["Sounds", "Board and sound", "sound sounds mute audio volume quiet", srchSet("board")],
+    ...(v2 ? [["Light or dark theme", "Appearance", "dark mode light theme night colors", srchSet("look")]] : []),
+    ["Classic or new design", "Appearance", "design layout interface old new classic current look", srchSet("look")],
+    ["Export progress", "Your progress", "export backup save download copy keep", srchSet("data")],
+    ["Import progress", "Your progress", "import restore load upload move device", srchSet("data")],
+    ["Learning history", "Your progress", "learning history journal export import", srchSet("data")],
+    ["Repertoire file", "Your repertoire file", "repertoire file json load", srchSet("rep")],
+    ...(HAS_LEADERS ? [["Keep me off the leaderboard", "Privacy", "privacy private hide leaderboard", srchSet("privacy")]] : []),
+  ].map(([t, sub, k, go]) => ({ g: "set", t, s: "Settings · " + sub, k, go }));
+  return [...pages, ...sets];
+}
+// With nothing typed: the things you most likely came for.
+function srchSuggest() {
+  const out = [], pl = COURSES.length ? todaysPlan() : { due: 0 };
+  const next = EGD.lessons.find((L) => !(egRec(L.id) || {}).lv), egDueN = EGD.lessons.filter((L) => egDue(egRec(L.id))).length;
+  if (COURSES.some((c) => !c.broken)) out.push({ g: "jump", t: "Start practice", s: "Today's reviews and new lines", go: srchGo("plan") });
+  if (pl.due) out.push({ g: "jump", t: `Review ${plural(pl.due, "due line")}`, s: "Every line that is due", go: srchGo("reviews") });
+  if (egDueN) out.push({ g: "jump", t: `Review ${plural(egDueN, "endgame lesson")}`, s: "Endgames due for review", go: srchGo("endgames/review") });
+  if (next) out.push({ g: "jump", t: `${egRec(next.id) ? "Continue" : "Next endgame"}: ${next.name}`, s: "Endgames", go: srchGo("endgames/" + next.id) });
+  out.push({ g: "jump", t: "Add an opening", s: "From the opening library", go: srchGo("find") });
+  out.push({ g: "jump", t: "All my lines", s: "Search every line you have", go: srchGo("browse") });
+  out.push({ g: "jump", t: "Settings", s: "Board colors, sounds, theme, backups", go: srchSet("") });
+  return out;
+}
+function srchFind(q) {
+  const raw = q.trim(), toks = srchNorm(raw).trim().split(" ").filter(Boolean);
+  if (!toks.length) return srchSuggest();
+  const out = [];
+  for (const c of COURSES) {
+    if (c.broken || c.source === "builtin") continue;
+    const sc = srchScore(c.name, `${c.name} ${c.side} ${c.group || ""} opening`, toks);
+    if (sc) { const st = courseStats(c); out.push({ g: "mine", sc: sc + 2, t: c.name, s: `${c.side === "black" ? "Black" : "White"} · ${c.lines.length - st.new} of ${plural(c.lines.length, "line")} learned${st.due ? ` · ${st.due} due` : ""}`, go: srchGo(c.id) }); }
+  }
+  // lines: by name or by moves ("Traxler", "Nxe5", "4.Ng5", "e4 c5")
+  if (raw.length >= 2) {
+    const Q = lineQuery(raw), byMoves = Q.some((t) => t.san) && !Q.some((t) => t.word);
+    const hits = findLines(raw).flatMap(({ c, found }) => found.map(({ ln, sc }) => ({ c, ln, sc }))).sort((a, b) => b.sc - a.sc);
+    hits.slice(0, 6).forEach(({ c, ln, sc }) => out.push({ g: "lines", sc: (byMoves ? 4 : 3) + sc / 2 + (srchNorm(ln.name).includes(" " + toks[0]) ? 2 : 0), t: ln.name, s: `${c.name} · ${lineText(ln.nodes.slice(0, 10))}`, go: () => { srchClose(); gotoLine(c.id, ln.idx); } }));
+    if (hits.length > 6) out.push({ g: "lines", sc: 0, more: true, t: `See all ${hits.length} lines`, s: "All my lines", go: () => { App.browseQ = raw; srchGo("browse")(); } });
+    if (byMoves) for (const c of COURSES) {
+      if (c.broken || c.source === "builtin" || out.some((it) => it.g === "mine" && it.t === c.name)) continue;
+      if (c.lines.some((ln) => lineHit(ln, Q) === 3)) { const st = courseStats(c); out.push({ g: "mine", sc: 9, t: c.name, s: `${c.side === "black" ? "Black" : "White"} · ${c.lines.length - st.new} of ${plural(c.lines.length, "line")} learned${st.due ? ` · ${st.due} due` : ""}`, go: srchGo(c.id) }); }
+    }
+  }
+  const GW = { mates: "checkmate mate mating", kpk: "kpk king pawn pawns", pawns: "pawn pawns", minor: "minor knight bishop", rook: "rook rooks", queen: "queen queens" };
+  for (const L of EGD.lessons) {
+    const G = EGD.groups.find((x) => x.id === L.group);
+    const sc = srchScore(L.name, `${L.name} ${L.brief || ""} ${G ? G.name + " " + (GW[G.id] || "") : ""} endgame endgames lesson`, toks);
+    if (sc) out.push({ g: "eg", sc: sc + 1, t: L.name, s: `${G ? G.name : "Endgames"} · lesson ${EGD.lessons.indexOf(L) + 1} of ${EGD.lessons.length}`, go: srchGo("endgames/" + L.id) });
+  }
+  for (const M of EGD.any || []) {
+    const short = "k" + M.id.toLowerCase().replace("-", "k");   // R-P is KRKP, BN-K is KBNK
+    const sc = srchScore(M.name, `${M.name} ${short} endgame material every`, toks) + (toks.join("") === short ? 6 : 0);
+    if (sc) out.push({ g: "eg", sc, t: M.name, s: `Every endgame · ${M.win === false ? "hold the draw" : "win it"}`, go: srchGo(`endgames/any/${M.id}/${M.win === false ? "draw" : "win"}`) });
+  }
+  if (LIB.data) {
+    const mine = new Set(mylib().list.map((it) => it.oid)), hits = libSearch(raw), Q = lineQuery(raw);
+    // moves and ECO codes are strong matches; otherwise an opening counts by its own name (a hit on a line name inside it is weak)
+    const strong = (Q.length && Q.every((t) => t.san)) || /^[a-e]\d\d$/i.test(raw.trim());
+    const top = hits.length ? (strong ? 5 : srchScore(hits[0].name, hits[0].name + " " + hits[0].eco, toks) || 1) : 0;
+    hits.slice(0, 5).forEach((o, i) => out.push({ g: "lib", sc: top - i * 0.01, t: o.name, s: `${o.side === "black" ? "Black" : "White"} · ${o.eco} · ${plural(o.n, "line")}${mine.has(o.id) ? " · in your openings" : ""}`, go: srchGo("find/" + o.id) }));
+    if (hits.length > 5) out.push({ g: "lib", sc: 0, more: true, t: `See all ${hits.length} in the library`, s: "Opening library", go: () => { App.find.q = raw; App.find.shown = FIND_STEP; srchGo("find")(); } });
+  }
+  for (const it of srchStatic()) { const sc = srchScore(it.t, `${it.t} ${it.k}`, toks); if (sc) out.push({ ...it, sc }); }
+  // groups in order of their best match; within a group, best first
+  const best = {};
+  for (const it of out) best[it.g] = Math.max(best[it.g] || 0, it.sc);
+  const groups = Object.keys(best).sort((a, b) => best[b] - best[a] || SRCH_ORDER.indexOf(a) - SRCH_ORDER.indexOf(b));
+  return groups.flatMap((g) => { const xs = out.filter((it) => it.g === g); return xs.filter((it) => !it.more).sort((a, b) => b.sc - a.sc).slice(0, SRCH_CAP[g] - (xs.some((it) => it.more) ? 1 : 0)).concat(xs.filter((it) => it.more)); });
+}
+function srchRender() {
+  const q = $("#srch-q").value;
+  SRCH.items = srchFind(q);
+  SRCH.sel = 0;
+  let g = "";
+  $("#srch-res").innerHTML = SRCH.items.length
+    ? SRCH.items.map((it, i) => `${it.g !== g ? `<p class="srch-g" role="presentation">${esc(SRCH_GROUPS[(g = it.g)])}</p>` : ""}<div class="srch-it${it.more ? " srch-more" : ""}" role="option" id="srch-o${i}" data-srch="${i}" data-testid="srch-item" aria-selected="${i === 0}"><span class="srch-t">${esc(it.t)}</span><span class="srch-s">${esc(it.s || "")}</span></div>`).join("")
+    : `<p class="srch-empty" data-testid="srch-empty">Nothing matches "${esc(q.trim())}". Try an opening, a line or its moves (like e4 c5), an endgame, or a setting.</p>`;
+  if (!q.trim()) $("#srch-res").insertAdjacentHTML("beforeend", `<p class="srch-hint">Try <b>Traxler</b>, <b>e4 c5</b>, <b>Lucena</b>, <b>rook vs pawn</b>, <b>dark mode</b> or <b>export</b>.</p>`);
+  srchMark();
+}
+function srchMark() {
+  $$("#srch-res [data-srch]").forEach((el) => el.setAttribute("aria-selected", String(+el.dataset.srch === SRCH.sel)));
+  const on = $(`#srch-o${SRCH.sel}`);
+  $("#srch-q").setAttribute("aria-activedescendant", on ? on.id : "");
+  if (on) on.scrollIntoView({ block: "nearest" });
+}
+// A speed run on the clock is never interrupted by a window.
+const onTheClock = () => !!((S && S.kind === "speed" && S.phase === "speed") || (EG && EG.mode === "speed" && App.view === "egplay" && EG.phase !== "done" && EG.phase !== "intro"));
+function openSearch(q = "") {
+  if (onTheClock()) return;
+  const m = $("#srch");
+  if (!m.hidden) { $("#srch-q").focus(); return; }
+  SRCH.back = document.activeElement;
+  m.hidden = false;
+  $("#srch-q").value = q;
+  srchRender();
+  $("#srch-q").focus();
+}
+function srchClose() {
+  const m = $("#srch");
+  if (m.hidden) return;
+  m.hidden = true;
+  $("#srch-q").blur();   // a hidden box that kept the focus would swallow the next "/"
+  if (SRCH.back && SRCH.back.isConnected && SRCH.back !== document.body) SRCH.back.focus();
+  SRCH.back = null;
+}
+function srchPick(i) { const it = SRCH.items[i]; if (it) it.go(); }
+document.addEventListener("input", (e) => { if (e.target.id === "srch-q") srchRender(); });
+document.addEventListener("keydown", (e) => {
+  // Ctrl/Cmd+K opens the search from anywhere, even while typing
+  if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && (e.key === "k" || e.key === "K") && !guideOpen()) { e.preventDefault(); openSearch(); return; }
+  if ($("#srch").hidden) return;
+  const n = SRCH.items.length;
+  if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); srchClose(); }
+  else if (e.key === "ArrowDown" && n) { e.preventDefault(); SRCH.sel = (SRCH.sel + 1) % n; srchMark(); }
+  else if (e.key === "ArrowUp" && n) { e.preventDefault(); SRCH.sel = (SRCH.sel - 1 + n) % n; srchMark(); }
+  else if (e.key === "Enter") { e.preventDefault(); srchPick(SRCH.sel); }
+  else if (e.key === "Tab") { e.preventDefault(); $("#srch-q").focus(); }
+}, true);
+document.addEventListener("click", (e) => {
+  const m = $("#srch");
+  if (m.hidden) { if (e.target.closest("[data-act=search]")) openSearch(); return; }
+  const it = e.target.closest("[data-srch]");
+  if (it) { srchPick(+it.dataset.srch); return; }
+  if (e.target === m || e.target.closest("[data-act=srch-close]")) srchClose();
+});
+document.addEventListener("mousemove", (e) => {
+  const it = !$("#srch").hidden && e.target.closest && e.target.closest("[data-srch]");
+  if (it && +it.dataset.srch !== SRCH.sel) { SRCH.sel = +it.dataset.srch; srchMark(); }
+});
+
+/* ---------- keyboard shortcuts: every key in one place (press ?) ---------- */
+function keysHTML() {
+  const k = (...ks) => ks.map((x) => `<kbd>${x}</kbd>`).join(" ");
+  const mod = IS_MAC ? "&#8984;" : "Ctrl", v2 = uiMode() === "v2";
+  const groups = [
+    ["Anywhere", [[`${k("/")} or ${k(mod, "K")}`, "Search for an opening, a line, an endgame or a setting"], [k("?"), "These shortcuts"], [k("Esc"), "Close a window"]]],
+    ["Practising openings", [[k("Enter") + " or " + k("Space"), "Continue"], [k("H"), "Show the move"], ...(v2 ? [[k("V"), "Show the variation's name"], [k("P"), "Pause"]] : []), [k("Esc"), "Save and leave"], ["Type a move, like Nf3", "Play it, where the move box is"]]],
+    ["Studying an opening", [[k("&larr;") + " " + k("&rarr;"), "Step back and forward through the moves"], [k("Space"), "Play or pause the model game"]]],
+    ["Endgames", [[k("Enter") + " or " + k("Space"), "Start, try again, or the next position"], [k("H"), "Hint"], [k("S"), "Show me the best move"], [k("F"), "Flip the board"], [k("N"), "A new position"], [k("R"), "Play it again"], [k("Q") + " " + k("R") + " " + k("B") + " " + k("N"), "Choose a piece when a pawn promotes"], [k("Esc"), "Leave"]]],
+  ];
+  return groups.map(([h, rows]) => `<section class="keys-sec"><h3>${h}</h3><dl>${rows.map(([key, what]) => `<div><dt>${key}</dt><dd>${what}</dd></div>`).join("")}</dl></section>`).join("");
+}
+function openKeys() {
+  if (onTheClock()) return;
+  $("#settings").hidden = true;
+  $("#keys-body").innerHTML = keysHTML();
+  $("#keys").hidden = false;
+  const b = $("#keys [data-act=close-keys]"); if (b) b.focus();
+}
+function closeKeys() { $("#keys").hidden = true; }
+
+/* =========================================================
    Settings, export and import
    ========================================================= */
 const BOARDS = [["teal", "Teal", "#dfe3d6", "#6b8f8a"], ["wood", "Wood", "#f0d9b5", "#b58863"], ["blue", "Blue", "#dee3e6", "#8ca2ad"], ["green", "Green", "#ebecd0", "#779556"]];
 // Open the Settings panel.
-function openSettings() { $("#settings").hidden = false; renderSettings(); }
+const prefersReducedMotion = () => !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+// The sections of Settings, in the order they appear. Testing is only there while a pretend date is on, or with ?dev in the address.
+function setSecs() {
+  return [["training", "Training"], ["sources", "New lines"], ["board", "Board and sound"], ["look", "Appearance"], ["data", "Your progress"], ["rep", "Repertoire file"], ["help", "Help"],
+    ...(HAS_LEADERS ? [["privacy", "Privacy"]] : []), ...(DAY_OFFSET || /[?&]dev\b/.test(location.search) ? [["testing", "Testing"]] : [])];
+}
+function setJump(key, flash) {
+  const el = $(`#set-sec-${key}`), card = $("#settings .settings-card"), top = $("#settings .set-top");
+  if (!el || !card) return;
+  const y = el.getBoundingClientRect().top - card.getBoundingClientRect().top + card.scrollTop - (top ? top.offsetHeight : 0) - 4;
+  card.scrollTo({ top: Math.max(0, y), behavior: flash || prefersReducedMotion() ? "auto" : "smooth" });
+  if (flash) { el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1800); }
+}
+// Open Settings, at one section if asked (from search: "dark mode" opens Appearance with it lit up).
+function openSettings(sec) {
+  $("#settings").hidden = false;
+  renderSettings();
+  const card = $("#settings .settings-card");
+  if (card) card.scrollTop = 0;
+  if (sec && $(`#set-sec-${sec}`)) { setJump(sec, true); $(`#set-sec-${sec}`).focus({ preventScroll: true }); }
+  else { const b = $("#settings [data-act=close-settings]"); if (b) b.focus({ preventScroll: true }); }
+}
 // Close Settings and redraw the screen with the new settings.
 function closeSettings() { $("#settings").hidden = true; refreshView(); }
 // Draw the Settings panel.
@@ -7145,62 +7541,60 @@ function renderSettings() {
     if (!g) groups.push((g = { name: c.group, courses: [] }));
     g.courses.push(c);
   }
+  const v2 = uiMode() === "v2", secs = setSecs();
+  const sec = (key, title, body, extra = "") => `<section class="set-sec" id="set-sec-${key}" data-sec="${key}"${extra} tabindex="-1"><h3>${title}</h3>${body}</section>`;
+  $("#set-jump").innerHTML = secs.map(([k, l]) => `<button type="button" data-set-jump="${k}" data-testid="set-jump-${k}">${l}</button>`).join("");
   $("#set-body").innerHTML = `
-    <section class="set-sec"><h3>Training</h3>
+    ${sec("training", "Training", `
+      ${v2 ? `<div class="set-row"><span id="plan-l">Practice time you would like each day</span><div class="seg" role="group" aria-labelledby="plan-l">${[5, 10, 15, 20, 30].map((m) => `<button data-set-plan="${m}" data-testid="plan-${m}" aria-pressed="${planMinutes() === m}">${m} min</button>`).join("")}</div></div>
+      <div class="set-row"><label for="set-plan-min">Or your own number of minutes</label><span class="plan-own"><input type="number" id="set-plan-min" data-testid="plan-custom" min="${PLAN_MIN}" max="${PLAN_MAX}" step="1" inputmode="numeric" value="${planMinutes()}" aria-describedby="plan-err"> min</span></div>
+      <p class="set-help warn" id="plan-err" role="alert" data-testid="plan-err" hidden></p>
+      <p class="set-help">A goal for Today, never a limit: you can always do more or less.</p>` : ""}
       <div class="set-row"><label for="set-new">New lines per day</label><input type="number" id="set-new" min="0" max="50" step="1" value="${newPerDay()}"></div>
-      <div class="set-row"><label for="set-opp">Show opponent notes</label><input type="checkbox" id="set-opp" ${oppNotesOn() ? "checked" : ""}></div>
-      <div class="set-row"><label for="set-sound">Sounds</label><input type="checkbox" id="set-sound" ${Sound.on ? "checked" : ""}></div>
-      <div class="set-row"><span id="anim-l">Animation speed</span><div class="seg" role="group" aria-labelledby="anim-l">${[["slow", "Slow"], ["normal", "Normal"], ["fast", "Fast"]].map(([k, l]) => `<button data-set-anim="${k}" aria-pressed="${(st.anim || "normal") === k}">${l}</button>`).join("")}</div></div>
       <div class="set-row"><span id="adv-l">After a correct line</span><div class="seg" role="group" aria-labelledby="adv-l">${[["off", "Wait for me"], ["std", "Standard"], ["ext", "Extended"]].map(([k, l]) => `<button data-set-adv="${k}" data-testid="adv-${k}" aria-pressed="${advanceMode() === k}">${l}</button>`).join("")}</div></div>
       <p class="set-help">Standard moves on by itself after a clean line, as before. Extended waits twice as long. Wait for me never moves on until you press Continue. After a mistake it always waits for you.</p>
-    </section>
-    <section class="set-sec"><h3>Design</h3>
-      <div class="set-row"><span id="ui-l">Try the new design</span><div class="seg" role="group" aria-labelledby="ui-l">${[["v1", "Current"], ["v2", "New"]].map(([k, l]) => `<button data-set-ui="${k}" data-testid="ui-${k}" aria-pressed="${uiMode() === k}">${l}</button>`).join("")}</div></div>
-      ${uiMode() === "v2" ? `<div class="set-row"><span id="vl-l">Variation names</span><div class="seg" role="group" aria-labelledby="vl-l">${[["auto", "Auto"], ["always", "Always"]].map(([k, l]) => `<button data-set-varlabels="${k}" data-testid="vl-${k}" aria-pressed="${varLabels() === k}">${l}</button>`).join("")}</div></div>
+      ${v2 ? `<div class="set-row"><span id="vl-l">Variation names</span><div class="seg" role="group" aria-labelledby="vl-l">${[["auto", "Auto"], ["always", "Always"]].map(([k, l]) => `<button data-set-varlabels="${k}" data-testid="vl-${k}" aria-pressed="${varLabels() === k}">${l}</button>`).join("")}</div></div>
       <p class="set-help">Auto shows a variation's name while you learn it. In reviews it stays hidden, so it can't give your moves away, and appears where your book has more than one move for you and once the line is done. Always shows it the whole time. Press V to see it any time.</p>
-      <div class="set-row"><span id="vs-l">Scheduled reviews of variations</span><div class="seg" role="group" aria-labelledby="vs-l">${[["guided", "Name the line"], ["blind", "Choose the line"]].map(([k, l]) => `<button data-set-varstyle="${k}" data-testid="vs-${k}" aria-pressed="${varStyle() === k}">${l}</button>`).join("")}</div></div>
-      <div class="set-row"><span id="theme-l">Theme</span><div class="seg" role="group" aria-labelledby="theme-l">${[["light", "Light"], ["dark", "Dark"], ["auto", "Match device"]].map(([k, l]) => `<button data-set-theme="${k}" data-testid="theme-${k}" aria-pressed="${themeMode() === k}">${l}</button>`).join("")}</div></div>
-      <div class="set-row"><span id="plan-l">Practice time you would like each day</span><div class="seg" role="group" aria-labelledby="plan-l">${[5, 10, 15, 20, 30].map((m) => `<button data-set-plan="${m}" data-testid="plan-${m}" aria-pressed="${planMinutes() === m}">${m} min</button>`).join("")}</div></div>
-      <div class="set-row"><label for="set-plan-min">Or your own number of minutes</label><span class="plan-own"><input type="number" id="set-plan-min" data-testid="plan-custom" min="${PLAN_MIN}" max="${PLAN_MAX}" step="1" inputmode="numeric" value="${planMinutes()}" aria-describedby="plan-err"> min</span></div>
-      <p class="set-help warn" id="plan-err" role="alert" data-testid="plan-err" hidden></p>` : ""}
-      <p class="set-help">${UI_QUERY ? "This tab is showing the " + (UI_QUERY === "v2" ? "new" : "current") + " design because of ?ui=" + UI_QUERY + " in the address. " : ""}The new design is a work in progress. Your progress, openings and settings are the same in both, and you can switch back at any time.${uiMode() === "v2" ? " Your practice time is a goal for Today, never a limit: you can always do more or less." : ""}</p>
-    </section>
-    <section class="set-sec"><h3>Board</h3>
-      <div class="boards">${BOARDS.map(([k, name, l, d]) => `<button class="board-opt" data-set-board="${k}" aria-pressed="${(st.board || "teal") === k}"><span class="sw" style="background: repeating-conic-gradient(${d} 0 25%, ${l} 0 50%) 0 0 / 50% 50%"></span>${name}</button>`).join("")}</div>
-      <div class="boards">${ROAD.filter((n) => n.t === "board").map((n) => { const un = isUnlocked(n); return `<button class="board-opt ${un ? "" : "locked"}" data-set-board="${n.id}" aria-pressed="${st.board === n.id}"${un ? "" : ` title="Unlocks at ${n.at.toLocaleString()} trophies"`}><span class="sw" style="background: repeating-conic-gradient(${n.dark} 0 25%, ${n.light} 0 50%) 0 0 / 50% 50%"></span>${esc(n.name)}${un ? "" : ` <small>${n.at.toLocaleString()}</small>`}</button>`; }).join("")}</div>
-      <p class="set-help">More board colors unlock as you earn trophies. One piece set for now.</p>
-    </section>
-    <section class="set-sec"><h3>New lines come from</h3>
+      <div class="set-row"><span id="vs-l">Scheduled reviews of variations</span><div class="seg" role="group" aria-labelledby="vs-l">${[["guided", "Name the line"], ["blind", "Choose the line"]].map(([k, l]) => `<button data-set-varstyle="${k}" data-testid="vs-${k}" aria-pressed="${varStyle() === k}">${l}</button>`).join("")}</div></div>` : ""}
+      <div class="set-row"><label for="set-opp">Show opponent notes</label><input type="checkbox" id="set-opp" ${oppNotesOn() ? "checked" : ""}></div>`)}
+    ${sec("sources", "New lines come from", `
       ${planHTML({ nums: false })}
       <p class="set-help">Untick an opening to stop it from giving new lines. Lines you've already learned keep coming up for review either way. The examples only join when ticked.</p>
-      ${groups.map((g) => `<p class="set-group">${esc(g.name)}</p>${g.courses.map((c) => `<label class="set-check" for="act-${esc(c.id)}"><input type="checkbox" id="act-${esc(c.id)}" data-set-active="${esc(c.id)}" ${isActive(c) ? "checked" : ""}> ${esc(c.name)}</label>`).join("")}`).join("")}
-    </section>
-    <section class="set-sec"><h3>Setup guide</h3>
-      <p class="set-help">Answer a few questions to get openings that fit you, then set up your daily lines.</p>
-      <div class="set-actions"><button class="btn" data-act="guide-again">Run the setup guide</button></div>
-    </section>
-    <section class="set-sec"><h3>Privacy</h3>
-      <div class="set-row"><label for="set-hide">Keep me off the leaderboard</label><input type="checkbox" id="set-hide" ${st.hideMe ? "checked" : ""}></div>
-      <p class="set-help">While this is on, other players can't see your progress or your profile.</p>
-    </section>
-    <section class="set-sec"><h3>Progress</h3>
+      ${groups.map((g) => `<p class="set-group">${esc(g.name)}</p>${g.courses.map((c) => `<label class="set-check" for="act-${esc(c.id)}"><input type="checkbox" id="act-${esc(c.id)}" data-set-active="${esc(c.id)}" ${isActive(c) ? "checked" : ""}> ${esc(c.name)}</label>`).join("")}`).join("")}`)}
+    ${sec("board", "Board and sound", `
+      <p class="set-label">Board colors</p>
+      <div class="boards">${BOARDS.map(([k, name, l, d]) => `<button class="board-opt" data-set-board="${k}" aria-pressed="${(st.board || "teal") === k}"><span class="sw" style="background: repeating-conic-gradient(${d} 0 25%, ${l} 0 50%) 0 0 / 50% 50%"></span>${name}</button>`).join("")}</div>
+      <div class="boards">${ROAD.filter((n) => n.t === "board").map((n) => { const un = isUnlocked(n); return `<button class="board-opt ${un ? "" : "locked"}" data-set-board="${n.id}" aria-pressed="${st.board === n.id}"${un ? "" : ` title="Unlocks at ${n.at.toLocaleString()} trophies"`}><span class="sw" style="background: repeating-conic-gradient(${n.dark} 0 25%, ${n.light} 0 50%) 0 0 / 50% 50%"></span>${esc(n.name)}${un ? "" : ` <small>${n.at.toLocaleString()}</small>`}</button>`; }).join("")}</div>
+      <p class="set-help">More board colors unlock as you earn trophies on the <a href="#road">trophy road</a>. One piece set for now.</p>
+      <div class="set-row"><span id="anim-l">Animation speed</span><div class="seg" role="group" aria-labelledby="anim-l">${[["slow", "Slow"], ["normal", "Normal"], ["fast", "Fast"]].map(([k, l]) => `<button data-set-anim="${k}" aria-pressed="${(st.anim || "normal") === k}">${l}</button>`).join("")}</div></div>
+      <div class="set-row"><label for="set-sound">Sounds</label><input type="checkbox" id="set-sound" ${Sound.on ? "checked" : ""}></div>`)}
+    ${sec("look", "Appearance", `
+      ${v2 ? `<div class="set-row"><span id="theme-l">Theme</span><div class="seg" role="group" aria-labelledby="theme-l">${[["light", "Light"], ["dark", "Dark"], ["auto", "Match device"]].map(([k, l]) => `<button data-set-theme="${k}" data-testid="theme-${k}" aria-pressed="${themeMode() === k}">${l}</button>`).join("")}</div></div>` : ""}
+      <div class="set-row"><span id="ui-l">Design</span><div class="seg" role="group" aria-labelledby="ui-l">${[["v1", "Classic"], ["v2", "New"]].map(([k, l]) => `<button data-set-ui="${k}" data-testid="ui-${k}" aria-pressed="${uiMode() === k}">${l}</button>`).join("")}</div></div>
+      <p class="set-help">${UI_QUERY ? "This tab is showing the " + (UI_QUERY === "v2" ? "new" : "classic") + " design because of ?ui=" + UI_QUERY + " in the address. " : ""}Your progress, openings and settings are the same in both, and you can switch at any time.${v2 ? "" : " The new design adds a light theme and a daily practice time."}</p>`)}
+    ${sec("data", "Your progress", `
       <p class="set-help">${Store.remote && Store.writable ? "Your progress already saves to your Claude account. Export a copy as a backup or to move it somewhere else." : "Progress saves in this browser. Export a copy to back it up or move it to another device."}</p>
       ${Store.localFail ? `<p class="set-help warn" data-testid="save-status">Not saved in this browser: ${esc(Store.localFail.why)}. Export a copy now so nothing is lost.</p>` : ""}
       ${Store.damaged.length ? `<p class="set-help warn" data-testid="damaged-status">Some saved data could not be read (${esc(Store.damaged.join(", "))}). The original text was kept aside in this browser under bookrun.damaged.</p>` : ""}
+      <div class="set-actions"><button class="btn" data-act="export" data-testid="act-export">Export progress</button><label class="btn" for="set-import">Import progress</label><input type="file" id="set-import" accept=".json,application/json" hidden></div>
       <p class="set-help" id="set-journal" data-testid="journal-status">${esc(Journal.statusText())}</p>
-      <div class="set-actions"><button class="btn" data-act="export" data-testid="act-export">Export progress</button><button class="btn ghost" data-act="export-journal" data-testid="act-export-journal">Export learning history</button><label class="btn ghost" for="set-journal-import" data-testid="act-import-journal">Import learning history</label><input type="file" id="set-journal-import" accept=".json,application/json" hidden><label class="btn" for="set-import">Import progress</label><input type="file" id="set-import" accept=".json,application/json" hidden></div>
-    </section>
-    <section class="set-sec" data-testid="set-rep-sec"><h3>${ownRep ? "Your repertoire file" : `${esc((REP.data && REP.data.player && REP.data.player.name) || "Your")}'s repertoire`}</h3>
+      <div class="set-actions"><button class="btn ghost" data-act="export-journal" data-testid="act-export-journal">Export learning history</button><label class="btn ghost" for="set-journal-import" data-testid="act-import-journal">Import learning history</label><input type="file" id="set-journal-import" accept=".json,application/json" hidden></div>`)}
+    ${sec("rep", ownRep ? "Your repertoire file" : `${esc((REP.data && REP.data.player && REP.data.player.name) || "Your")}'s repertoire`, `
       <div class="set-row"><label for="set-repmine">Include it in my openings</label><input type="checkbox" id="set-repmine" ${repOn() ? "checked" : ""} ${REP.data ? "" : "disabled"}></div>
       <p class="set-help">${esc(repStatusText())}</p>
       ${ownRep ? `<p class="set-help">A Book Run repertoire file (.json) holds your own chapters. It stays in this browser and is never uploaded. Export progress saves it together with your progress.</p>` : ""}
       ${r && r.failed.length ? `<ul class="set-fail">${r.failed.slice(0, 30).map((f) => `<li>${esc(f)}</li>`).join("")}</ul>` : ""}
-      <div class="set-actions"><label class="btn" for="set-rep" data-testid="act-load-rep">${ownRep && !REP.data ? "Load a repertoire file" : "Load a different file"}</label><input type="file" id="set-rep" accept=".json,application/json" hidden>${REP.source === "upload" && !ownRep ? `<button class="btn ghost" data-act="rep-reset">Use the file on the site</button>` : ""}</div>
-    </section>
-    <section class="set-sec"><h3>Testing</h3>
+      <div class="set-actions"><label class="btn" for="set-rep" data-testid="act-load-rep">${ownRep && !REP.data ? "Load a repertoire file" : "Load a different file"}</label><input type="file" id="set-rep" accept=".json,application/json" hidden>${REP.source === "upload" && !ownRep ? `<button class="btn ghost" data-act="rep-reset">Use the file on the site</button>` : ""}</div>`, ' data-testid="set-rep-sec"')}
+    ${sec("help", "Help", `
+      <p class="set-help">Search finds anything in Book Run: press <kbd>/</kbd> or <kbd>${IS_MAC ? "&#8984;" : "Ctrl"}</kbd><kbd>K</kbd>, or use the search box at the top.</p>
+      <div class="set-actions"><button class="btn" data-act="keys" data-testid="set-keys">Keyboard shortcuts</button><button class="btn" data-act="guide-again">Run the setup guide</button></div>
+      <p class="set-help">The setup guide asks a few questions to find openings that fit you, then sets up your daily lines.</p>`)}
+    ${HAS_LEADERS ? sec("privacy", "Privacy", `
+      <div class="set-row"><label for="set-hide">Keep me off the leaderboard</label><input type="checkbox" id="set-hide" ${st.hideMe ? "checked" : ""}></div>
+      <p class="set-help">While this is on, other players can't see your progress or your profile.</p>`) : ""}
+    ${secs.some(([k]) => k === "testing") ? sec("testing", "Testing", `
       <div class="set-row"><label for="set-days">Pretend it's this many days later</label><input type="number" id="set-days" min="0" max="365" step="1" value="${DAY_OFFSET}"></div>
-      <p class="set-help">For checking due counts and the daily new-line limit. While it is on, nothing is sent to the shared leaderboard. Put it back to 0 when you're done${DAY_OFFSET ? `. Right now it's ${new Date(now()).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })} as far as Book Run knows` : ""}.</p>
-    </section>`;
+      <p class="set-help">For checking due counts and the daily new-line limit. While it is on, nothing is sent to the shared leaderboard. Put it back to 0 when you're done${DAY_OFFSET ? `. Right now it's ${new Date(now()).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })} as far as Book Run knows` : ""}.</p>`) : ""}`;
 /*@@IF_PAID@@*/
   $("#set-body").insertAdjacentHTML("afterbegin", Pro.settingsHTML());
 /*@@END_PAID@@*/
@@ -8317,7 +8711,7 @@ function achBadgeHTML(a, got, F) {
     <span class="ach-tx"><b>${esc(name)}</b><small>${esc(desc)}</small>${got ? `<small class="ach-d">Earned ${esc(new Date(got).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" }))}</small>` : F && goal > 1 ? `<span class="ach-bar" role="img" aria-label="${val} of ${goal}"><i style="width:${Math.round((100 * val) / goal)}%"></i></span><small class="ach-p">${val.toLocaleString()} of ${goal.toLocaleString()}</small>` : ""}</span>
     <span class="ach-tier">${TIER[tier].name}</span></li>`;
 }
-function profileHTML(d) {
+function profileHTML(d, o = {}) {
   const rk = rankInfo(d.lines).rank.name, F = d.F || null;
   const got = ACH.filter((a) => d.ach[a[0]]), pts = got.length;
   const memorized = d.openings.filter((o) => isMemorized(o.l, o.n)).sort((a, b) => (d.memo[b.cid] || 0) - (d.memo[a.cid] || 0));
@@ -8348,7 +8742,7 @@ function profileHTML(d) {
       ${statTile(fmtMins(d.minutes), "studied")}
     </section>
     ${nx ? `<p class="pf-next">Next reward: <b>${esc(nx.name)}</b> at ${nx.at.toLocaleString()} trophies (${(nx.at - d.trophies).toLocaleString()} to go). <a href="#road">Trophy road</a></p>` : ""}
-    <section class="pf-sec"><h2>Lines by level</h2>${strip}</section>
+    ${o.levels === false ? "" : `<section class="pf-sec"><h2>Lines by level</h2>${strip}</section>`}
     <section class="pf-sec"><h2>Memorized openings <span>${memorized.length}</span></h2>
       ${memorized.length ? `<ul class="cnt-list">${memorized.map(open).join("")}</ul>` : `<p class="empty">${d.me ? "None yet. An opening is memorized when 90% of its lines are mastered." : "None yet."}</p>`}
     </section>
@@ -8370,15 +8764,15 @@ function customizeHTML() {
   return `<details class="pf-sec pf-custom"><summary>Customize your profile</summary>
     <p class="fname">Title</p><div class="fchips">${chips("title")}</div>
     <p class="fname">Avatar ring</p><div class="fchips">${chips("frame")}</div>
-    <p class="set-help">Titles and rings show next to your name on the leaderboard and on your profile. More unlock on the trophy road.</p>
+    <p class="set-help">Titles and rings show ${HAS_LEADERS ? "next to your name on the leaderboard and " : ""}on your profile${HAS_LEADERS ? "" : " and your profile card"}. More unlock on the trophy road.</p>
   </details>
-  <section class="pf-sec"><label class="set-check pf-priv" for="pf-hide"><input type="checkbox" id="pf-hide" ${settings().hideMe ? "checked" : ""}> Keep my progress off the leaderboard and hide my profile from other players</label></section>`;
+  ${HAS_LEADERS ? `<section class="pf-sec"><label class="set-check pf-priv" for="pf-hide"><input type="checkbox" id="pf-hide" ${settings().hideMe ? "checked" : ""}> Keep my progress off the leaderboard and hide my profile from other players</label></section>` : ""}`;
 }
 async function showProfile(uid) {
   const mine = uid === "me" || (Store.uid && uid === Store.uid);
   setView("profile"); App.course = null; App.pfUid = mine ? "me" : uid;
   destroyBoards();
-  app.innerHTML = `<p class="crumbs"><a href="#">&larr; ${uiMode() === "v2" ? "Today" : "Home"}</a>${mine ? "" : ` &nbsp;/&nbsp; <a href="#leaders">Leaderboard</a>`}</p><div id="pf-body">${mine ? "" : `<p class="empty">Loading the profile...</p>`}</div>`;
+  app.innerHTML = `${uiMode() === "v2" && mine ? secTabsHTML("progress") : `<p class="crumbs"><a href="#">&larr; ${uiMode() === "v2" ? "Today" : "Home"}</a>${mine ? "" : ` &nbsp;/&nbsp; <a href="#leaders">Leaderboard</a>`}</p>`}<div id="pf-body">${mine ? "" : `<p class="empty">Loading the profile...</p>`}</div>`;
   let d = null;
   if (mine) d = myProfileData();
   else if (Store.remote) { try { d = await loadProfileData(uid); } catch { d = undefined; } }
@@ -8391,7 +8785,7 @@ async function showProfile(uid) {
   else {
     App.pfData = d;
     // In the new design your rank and study calendar live here (Progress) instead of on the first screen
-    el.innerHTML = (uiMode() === "v2" && mine ? rankCardHTML() + `<div id="ev-slot"></div>` + activityHTML() : "") + profileHTML(d);
+    el.innerHTML = uiMode() === "v2" && mine ? rankCardHTML("progress") + egProgressHTML() + `<div id="ev-slot"></div>` + activityHTML() + profileHTML(d, { levels: false }) : profileHTML(d);
     if (uiMode() === "v2" && mine) fillEvidence($("#ev-slot"), learningHTML);
     const hm = $(".hm-scroll"); if (hm) hm.scrollLeft = hm.scrollWidth;
   }
@@ -8434,7 +8828,7 @@ function roadHTML() {
 function showRoad() {
   setView("road"); App.course = null;
   destroyBoards();
-  app.innerHTML = `<p class="crumbs"><a href="#">&larr; ${uiMode() === "v2" ? "Today" : "Home"}</a></p><div id="road-body">${roadHTML()}</div>`;
+  app.innerHTML = `${uiMode() === "v2" ? secTabsHTML("road") : `<p class="crumbs"><a href="#">&larr; Home</a></p>`}<div id="road-body">${roadHTML()}</div>`;
 }
 
 /* ---------- the profile card: a picture to show off ---------- */
@@ -8507,6 +8901,8 @@ document.addEventListener("click", (e) => {
     return;
   }
   if (e.target === $("#settings")) { closeSettings(); return; }
+  if (e.target === $("#keys")) { closeKeys(); return; }
+  { const j = e.target.closest("[data-set-jump]"); if (j) { setJump(j.dataset.setJump); return; } }
   if (e.target === $("#textmodal")) { $("#textmodal").hidden = true; return; }
   if (e.target === $("#cardmodal")) { $("#cardmodal").hidden = true; return; }
   const t = e.target.closest("[data-why-at],[data-act],[data-tab],[data-line],[data-ex],[data-ply],[data-range],[data-tply],[data-thidea],[data-th],[data-thspeed],[data-goto],[data-g-opt],[data-plan-n],[data-plan-mode],[data-equip],[data-set-anim],[data-set-adv],[data-set-ui],[data-set-varlabels],[data-set-varstyle],[data-set-theme],[data-set-plan],[data-ev-days],[data-ev-mode],[data-op-f],[data-op-page],[data-set-board],[data-fside],[data-pside],[data-leadby],[data-ff],[data-fsort]");
@@ -8672,6 +9068,8 @@ document.addEventListener("click", (e) => {
     case "theory": openTheory(); break;
     case "settings": openSettings(); break;
     case "close-settings": closeSettings(); break;
+    case "keys": openKeys(); break;
+    case "close-keys": closeKeys(); break;
     case "close-text": $("#textmodal").hidden = true; break;
     case "export": exportProgress(); break;
     case "export-journal": exportJournal(); break;
@@ -9933,7 +10331,8 @@ function showEndgames() {
       <div class="eg-go">${due ? `<a class="btn gold" href="#endgames/review" data-testid="eg-review">Review ${due} due</a>` : ""}${next ? `<a class="btn${due ? "" : " gold"}" href="#endgames/${esc(next.id)}" data-testid="eg-continue">${egRec(next.id) ? "Continue" : "Start"}: ${esc(next.name)}</a>` : ""}
         <div class="eg-colors"><span id="eg-col-l">Play as</span><div class="seg" role="group" aria-labelledby="eg-col-l"><button data-eg="colors" data-v="mixed" data-testid="eg-col-mixed" aria-pressed="${colors === "mixed"}">Both colors</button><button data-eg="colors" data-v="white" data-testid="eg-col-white" aria-pressed="${colors === "white"}">White</button></div></div></div>
     </section>
-    ${EGD.groups.map((G) => { const ls = EGD.lessons.filter((L) => L.group === G.id); return ls.length ? `<section class="group eg-group"><div class="lib-head"><h2>${esc(G.name)}</h2></div><div class="grid">${ls.map((L) => egCardHTML(L, L === next || egDue(egRec(L.id)))).join("")}</div></section>` : ""; }).join("")}
+    <nav class="eg-jump" aria-label="Jump to" data-testid="eg-jump">${EGD.groups.filter((G) => EGD.lessons.some((L) => L.group === G.id)).map((G) => { const ls = EGD.lessons.filter((L) => L.group === G.id), m = ls.filter((L) => ((egRec(L.id) || {}).lv || 0) >= 4).length; return `<button type="button" data-eg="jump" data-to="eg-g-${esc(G.id)}" data-testid="eg-jump-${esc(G.id)}">${esc(G.name)} <span>${m}/${ls.length}</span></button>`; }).join("")}<button type="button" data-eg="jump" data-to="eg-any" data-testid="eg-jump-any">Every endgame</button><button type="button" data-eg="jump" data-to="eg-own" data-testid="eg-jump-own">Build your own</button></nav>
+    ${EGD.groups.map((G) => { const ls = EGD.lessons.filter((L) => L.group === G.id); return ls.length ? `<section class="group eg-group" id="eg-g-${esc(G.id)}"><div class="lib-head"><h2>${esc(G.name)}</h2></div><div class="grid">${ls.map((L) => egCardHTML(L, L === next || egDue(egRec(L.id)))).join("")}</div></section>` : ""; }).join("")}
     ${egAnyHTML()}
     <p class="find-foot">Positions are judged by the <a href="https://github.com/lichess-org/lila-tablebase" target="_blank" rel="noopener noreferrer">Lichess endgame tablebase</a>. Book Run sends it the board position only.</p>`;
   for (const el of $$("[data-egmini]")) {
@@ -9942,6 +10341,8 @@ function showEndgames() {
     const fen = egDemoFen(L);
     App.minis.push(new Board(el, { viewOnly: true, coords: false, fen, orientation: fen.split(" ")[1] === "w" ? "white" : "black" }));
   }
+  // arriving from search ("every endgame", "your own endgame") lands on that part of the page
+  if (App.egJump) { const to = document.getElementById(App.egJump); App.egJump = null; if (to) to.scrollIntoView({ block: "start" }); }
 }
 function showEgLesson(id) {
   const L = EG_BY[id];
@@ -10115,12 +10516,39 @@ function egAnyHTML() {
   </section>`;
 }
 
-// The entry on Today and the home screen.
+// Your endgame progress in numbers, for Today, Progress and the Endgames page.
+function egSummary() {
+  const recs = EGD.lessons.map((L) => egRec(L.id));
+  return { total: EGD.lessons.length, mastered: recs.filter((r) => r && r.lv >= 4).length, started: recs.some(Boolean),
+    due: EGD.lessons.filter((L) => egDue(egRec(L.id))).length, won: recs.reduce((n, r) => n + ((r && r.won) || 0), 0),
+    next: EGD.lessons.find((L) => !(egRec(L.id) || {}).lv) || null };
+}
+// The endgames card on Today and the home screen: how far you are, and one click to what is next.
 function egCtaHTML() {
   if (!EGD.lessons.length) return "";
-  const due = EGD.lessons.filter((L) => egDue(egRec(L.id))).length, started = EGD.lessons.some((L) => egRec(L.id));
-  const sub = due ? `${plural(due, "lesson")} due for review` : started ? "Keep your technique sharp" : "Learn to win the endgames every player must know";
-  return `<a class="eg-cta" href="${due ? "#endgames/review" : "#endgames"}" data-testid="eg-cta">${ICON.pawn}<span><span class="mode-k">Endgames</span><span class="mode-v">${sub}</span></span></a>`;
+  const g = egSummary();
+  const sub = g.due ? `${plural(g.due, "lesson")} due for review` : g.started ? "Keep your technique sharp" : "Learn to win the endgames every player must know";
+  const go = g.due ? `<a class="btn gold" href="#endgames/review" data-testid="eg-cta">Review ${plural(g.due, "lesson")}</a>`
+    : g.next ? `<a class="btn gold" href="#endgames/${esc(g.next.id)}" data-testid="eg-cta">${g.started ? "Next" : "Start"}: ${esc(g.next.name)}</a>`
+    : `<button class="btn gold" data-eg="any-random" data-testid="eg-cta">${ICON.play}Random endgame</button>`;
+  return `<section class="eg-today" aria-label="Endgames" data-testid="eg-today">
+    <a class="eg-today-main" href="#endgames">${ICON.pawn}<span><span class="mode-k">Endgames</span><span class="mode-v" data-testid="eg-today-sub">${sub}</span>
+      <span class="eg-today-bar" role="img" aria-label="${g.mastered} of ${g.total} lessons mastered"><i style="width:${Math.max(g.mastered ? 3 : 0, Math.round((100 * g.mastered) / g.total))}%"></i></span><span class="eg-today-n">${g.mastered} of ${g.total} lessons mastered${g.won ? ` &middot; ${g.won.toLocaleString()} positions won` : ""}</span></span></a>
+    <div class="eg-today-go">${go}${g.due || g.next ? `<button class="btn" data-eg="any-random" data-testid="eg-today-random">Random endgame</button>` : ""}<a class="btn ghost" href="#endgames">All endgames</a></div>
+  </section>`;
+}
+// The endgames card on Progress.
+function egProgressHTML() {
+  if (!EGD.lessons.length) return "";
+  const g = egSummary(), best = EGD.lessons.map((L) => [L, egRec(L.id)]).filter(([, r]) => r && r.best).sort((x, y) => x[1].best - y[1].best)[0];
+  const byGroup = EGD.groups.map((G) => { const ls = EGD.lessons.filter((L) => L.group === G.id); return { G, n: ls.length, m: ls.filter((L) => ((egRec(L.id) || {}).lv || 0) >= 4).length }; }).filter((x) => x.n);
+  return `<section class="pf-sec eg-prog" data-testid="pf-endgames"><h2>Endgames <span>${g.mastered} of ${g.total} mastered</span></h2>
+    <div class="eg-prog-top">
+      <div class="eg-stats"><div class="stat"><span class="num">${g.mastered}</span><span class="lbl">lessons mastered</span></div><div class="stat"><span class="num">${g.due}</span><span class="lbl">due for review</span></div><div class="stat"><span class="num">${g.won.toLocaleString()}</span><span class="lbl">positions won</span></div>${best ? `<div class="stat"><span class="num">${fmtTime(best[1].best)}</span><span class="lbl">best speed run (${esc(best[0].name)})</span></div>` : ""}</div>
+      <div class="eg-go">${g.due ? `<a class="btn gold" href="#endgames/review">Review ${g.due} due</a>` : ""}${g.next ? `<a class="btn${g.due ? "" : " gold"}" href="#endgames/${esc(g.next.id)}">${g.started ? "Next" : "Start"}: ${esc(g.next.name)}</a>` : ""}<a class="btn ghost" href="#endgames">All endgames</a></div>
+    </div>
+    <ul class="eg-prog-groups">${byGroup.map(({ G, n, m }) => `<li><span>${esc(G.name)}</span><span class="cnt-bar" role="img" aria-label="${m} of ${n} mastered"><i style="width:${Math.round((100 * m) / n)}%"></i></span><b>${m} of ${n}</b></li>`).join("")}</ul>
+  </section>`;
 }
 document.addEventListener("click", (e) => {
   const t = e.target.closest("[data-eg]");
@@ -10129,6 +10557,7 @@ document.addEventListener("click", (e) => {
   if (a === "practice") { location.hash = `endgames/${id}/practice`; return; }
   if (a === "speed") { if (EG && EG.phase === "done" && EG.mode === "speed" && EG.L.id === id) egRestart(); else location.hash = `endgames/${id}/speed`; return; }
   if (a === "colors") { setSetting("egColors", t.dataset.v === "white" ? "white" : "mixed"); showEndgames(); return; }
+  if (a === "jump") { const to = document.getElementById(t.dataset.to); if (to) to.scrollIntoView({ block: "start", behavior: prefersReducedMotion() ? "auto" : "smooth" }); return; }
   if (a === "watch") { egWatch(id); return; }
   if (a === "any") { location.hash = `endgames/any/${id}/${t.dataset.w === "draw" ? "draw" : "win"}`; return; }
   if (a === "any-random") { egAnyRandom(); return; }
@@ -10172,7 +10601,7 @@ const EG_HOOKS = {
 };
 
 document.addEventListener("keydown", (e) => {
-  if (guideOpen()) return;
+  if (guideOpen() || !$("#srch").hidden) return;
   if (!$("#confirm").hidden) {
     if (e.key === "Escape") { e.preventDefault(); closeConfirm(false); }
     else if (e.key === "Tab") { const b = [...$("#confirm").querySelectorAll("button")].filter((x) => !x.hidden), i = b.indexOf(document.activeElement); e.preventDefault(); b[(i + (e.shiftKey ? b.length - 1 : 1)) % b.length].focus(); }
@@ -10181,13 +10610,15 @@ document.addEventListener("keydown", (e) => {
   if (!$("#cardmodal").hidden) { if (e.key === "Escape") $("#cardmodal").hidden = true; return; }
   if (!$("#modal").hidden) { if (e.key === "Escape") closeModal(); return; }
   if (!$("#settings").hidden) { if (e.key === "Escape") closeSettings(); return; }
+  if (!$("#keys").hidden) { if (e.key === "Escape" || e.key === "?") { e.preventDefault(); closeKeys(); } return; }
   if (!$("#textmodal").hidden) { if (e.key === "Escape") $("#textmodal").hidden = true; return; }
   if (e.key === "Escape" && $("#unlock").classList.contains("show") && !(S && S.phase !== "summary" && S.phase !== "done")) { e.preventDefault(); hideUnlock(); return; }
   if (e.target.closest && e.target.closest("input, textarea, select")) return;
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   if ((App.view === "egplay" || App.view === "eglesson") && egKey(e)) return;
-  // "/" jumps to the search for openings
-  if (e.key === "/" && !S && !App.theory) { e.preventDefault(); if (App.view === "find") { const q = $("#find-q"); if (q) q.focus(); } else location.hash = "find"; return; }
+  // "/" opens the search, from any screen outside a session
+  if (e.key === "/" && !S && !App.theory) { e.preventDefault(); openSearch(); return; }
+  if (e.key === "?" && !S && !App.theory) { e.preventDefault(); openKeys(); return; }
   if ((e.key === "Enter" || e.key === " ") && e.target.closest && e.target.closest("button, a")) return;
   if (App.theory) {
     const T = App.theory;
@@ -10301,6 +10732,9 @@ window.addEventListener("hashchange", () => {
   }
   NAV_OK = false;
   CUR_HASH = to;
+  // going somewhere (a link inside Settings or the shortcuts, or Back) leaves an open window behind
+  for (const id of ["settings", "keys"]) { const m = $("#" + id); if (m && !m.hidden) m.hidden = true; }
+  srchClose();
   route();
 });
 window.addEventListener("pagehide", () => Store.flushAll());
@@ -10350,7 +10784,7 @@ cloud.then(async (ok) => {
 window.BookRun = { evidenceOf, courseEvidence, activityOf, evKind, EVD: { MIN_SAMPLE: EV_MIN_SAMPLE, DELAY: EV_DELAY_DAYS, NEED: EV_NEED_DAYS, RULES: EV_RULES }, weeklyRecall, analyzeImport, whereText, PGN_LIMITS, Chess, customEntry, archiveLine, restoreVersion, openImport, openGuide, closeGuide, openCard, showText, openConfirm, get S() { return S; }, set S(v) { S = v; }, setSetting, startLine, endSession, startSession, renderPrompt, renderSession, submitTyped, parseTyped, planFor, lineSeconds, daysAway, uiMode, planMinutes, themeMode, effectiveTheme, App, get COURSES() { return COURSES; }, Store, buildCourse, schedule, Sound, REP, now: () => now(), plan: () => todaysPlan(),
   JUDGE, maxScore, finalScore, comboMult, runGrade, GRADES, bestRun, runKey,
   LEVELS, levelOf, RANKS, rankInfo, newCard, masteredLines, countsFor, levelCounts,
-  LIB, libCourse, libSearch, libPreview, addLibrary, removeLibrary, mylib, repOn, officialFor, isOfficial, csig, MIN_LINES, MIN_MOVES,
+  LIB, libCourse, libSearch, libPreview, findLines, lineQuery, srchFind, openSearch, openSettings, openKeys, HAS_LEADERS, addLibrary, removeLibrary, mylib, repOn, officialFor, isOfficial, csig, MIN_LINES, MIN_MOVES,
   MEMORIZED, memEntries, myTotals, verifyMem, isMemorized, checkMemorized, loadCourses, pushLeaderboard,
   EV, evalAt, judgeAlt, uciOf, troubleSpots, fixedSpots, moveIdea, sanOf, lbOfCourse, passesFilters, findList, loadEvalFile,
   facts, trophies, roadBest, nextReward, ACH, ROAD, progressCheck, equip, profile, planExample, newMode, feeders, guideFilters, GUIDE_STEPS,

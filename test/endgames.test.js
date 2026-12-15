@@ -390,7 +390,8 @@ test('reviews: due lessons come back on Today and in one position each; clean wi
     },
   });
   await page.waitForSelector('[data-testid="eg-cta"]');
-  assert.match(await text(page, 'eg-cta'), /2 lessons due for review/);
+  assert.match(await text(page, 'eg-today-sub'), /2 lessons due for review/);
+  assert.equal(await text(page, 'eg-cta'), 'Review 2 lessons');
   assert.equal(await page.getByTestId('eg-cta').getAttribute('href'), '#endgames/review');
   await nav(page, 'endgames');
   await page.waitForSelector('[data-testid="eg-review"]');
@@ -442,8 +443,8 @@ test('endgame progress travels with the progress backup, and copies merge per le
 
 test('on a phone: five tabs fit the bottom bar, and the play screen fits the width', async (t) => {
   const { page } = await setup(t, { width: 390 });
-  const tabs = await page.$$eval('#bbar a', (els) => els.map((e) => ({ id: e.dataset.nav, h: e.getBoundingClientRect().height, top: e.getBoundingClientRect().top })));
-  assert.deepEqual(tabs.map((x) => x.id), ['today', 'openings', 'find', 'endgames', 'progress']);
+  const tabs = await page.$$eval('#bbar [data-nav]', (els) => els.map((e) => ({ id: e.dataset.nav, h: e.getBoundingClientRect().height, top: e.getBoundingClientRect().top })));
+  assert.deepEqual(tabs.map((x) => x.id), ['today', 'openings', 'endgames', 'progress', 'search']);
   assert.equal(new Set(tabs.map((x) => Math.round(x.top))).size, 1, 'one row');
   await start(page, 'key-squares', 'practice', [KEY]);
   await until(page, 'move');

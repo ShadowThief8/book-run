@@ -28,9 +28,9 @@ jobs:
       - name: Build and test the standalone trainer
         run: |
           python3 build.py
-          node --test test/training.test.js test/endgames.test.js
+          node --test test/training.test.js test/endgames.test.js test/finding.test.js
       - name: Build and test the draft site
         run: |
           python3 tools/launch/build-site.py
-          BOOKRUN_DIST_DIR=site-dist/app node --test test/training.test.js test/endgames.test.js
+          BOOKRUN_DIST_DIR=site-dist/app node --test test/training.test.js test/endgames.test.js test/finding.test.js
           node tools/launch/csp-check.js
