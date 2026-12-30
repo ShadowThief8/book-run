@@ -88,11 +88,20 @@ def road(a, b, foot):
 # ---------------------------------------------------------------- rail
 def rail_ways(guide):
     pts = ','.join(f'{y},{x}' for x, y in guide)
-    ql = f'[out:json][timeout:90];way["railway"="rail"]["service"!~"."](around:3500,{pts});out geom;'
+    ql = f'[out:json][timeout:90];way["railway"="rail"]["service"!~"."](around:1500,{pts});out geom;'
     for host in ('https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'):
         try: return json.loads(get(host, timeout=100, data=('data=' + q(ql)).encode(), tries=1))['elements']
         except Exception as e: note('overpass', host.split('/')[2], e)
     return []
+
+def brouter(guide, through):
+    """Track geometry from BRouter's rail profile, kept only if it stays near the line we expect."""
+    pts = '|'.join(f'{x},{y}' for x, y in [guide[0], *through, guide[-1]])
+    j = getj(f'https://brouter.de/brouter?lonlats={q(pts)}&profile=rail&alternativeidx=0&format=geojson', timeout=60)
+    path = [[round(c[0], 5), round(c[1], 5)] for c in j['features'][0]['geometry']['coordinates']]
+    off = max(min(km(p, g) for g in guide) for p in path[::40]); L = length(path)
+    note('brouter', len(path), 'pts', round(L), 'km, farthest from a guide station', round(off), 'km')
+    return path if L < 1.3 * length(guide) and off < 45 else None
 
 def rail(guide):
     ways = rail_ways(guide)
@@ -137,7 +146,11 @@ def routes(trip, pin, old):
         rec = {'sig': sig, 'real': False}
         try:
             if by == 'train':
-                g = [A] + trip['rail'][key][1:-1] + [B]; path = rail(g)
+                g = [A] + trip['rail'][key][1:-1] + [B]; path = None
+                for through in ([p for p in g[1:-1] if km(p, [118.792, 31.9697]) < 3], []):
+                    try: path = path or brouter(g, through)
+                    except Exception as e: note('brouter', key, 'failed:', e)
+                path = path or rail(g)
                 if path: rec.update(real=True, path=simplify(path, 12), km=round(length(path)))
             else:
                 time.sleep(.6); path, d = road(A, B, by == 'walk')
@@ -166,9 +179,16 @@ def photos(trip, old):
         for t in p['wiki']:
             lang, title = t.split(':', 1)
             try:
+                if lang == 'search':
+                    text, must = title.split('|')
+                    j = getj('https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&generator=search&gsrnamespace=6&gsrlimit=30&prop=imageinfo&iiprop=size&gsrsearch=' + q(text))
+                    ok = [x for x in sorted(j.get('query', {}).get('pages', []), key=lambda x: x.get('index', 99)) if re.search(must, x['title'], re.I) and re.search(r'\.jpe?g$', x['title'], re.I) and x['imageinfo'][0]['width'] >= 1200 and 1.2 < x['imageinfo'][0]['width'] / x['imageinfo'][0]['height'] < 2]
+                    note('photo', pid, 'search', text, [x['title'] for x in ok[:4]])
+                    if not ok: continue
+                    name = ok[0]['title'].split(':', 1)[1]
                 time.sleep(.3)
-                j = getj(f'https://{lang}.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&prop=pageimages&piprop=name&titles={q(title)}')
-                name = j['query']['pages'][0].get('pageimage')
+                else: j = getj(f'https://{lang}.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&prop=pageimages&piprop=name&titles={q(title)}')
+                if lang != 'search': name = j['query']['pages'][0].get('pageimage')
                 if not name or not re.search(r'\.jpe?g$', name, re.I): note('photo', pid, t, 'no usable lead image', name); continue
                 j = getj('https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&prop=imageinfo&iiprop=url|extmetadata|size&iiurlwidth=1280&titles=' + q('File:' + name))
                 ii = j['query']['pages'][0].get('imageinfo')
@@ -192,6 +212,10 @@ def main():
     for name, fn in (('pins', lambda: pins(trip, old)), ('routes', lambda: routes(trip, b['pins'], old)), ('photos', lambda: photos(trip, old))):
         try: b[name] = fn()
         except Exception as e: note(name, 'step failed:', e); b[name] = {k: {'at': p['at']} for k, p in trip['places'].items()} if name == 'pins' else {}
+    note('--- summary'); 
+    for k, v in b['pins'].items(): note('PIN', k, v['at'], v.get('by'), '=>', v.get('found'))
+    for k, v in b['routes'].items(): note('ROUTE', k, 'real' if v.get('real') else 'curve', v.get('km'), 'km', len(v.get('path', [])), 'pts')
+    for k in trip['places']: v = b['photos'].get(k); note('PHOTO', k, v and v['file'], '|', v and v['by'], '|', v and v['licence'])
     json.dump(b, open(os.path.join(OUT, 'data', 'built.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     open(os.path.join(OUT, 'data', 'build-log.txt'), 'w', encoding='utf-8').write('\n'.join(log) + f'\ntook {time.time() - START:.0f}s\n')
     note('built site-dist in', round(time.time() - START), 's')
