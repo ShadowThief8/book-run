@@ -97,7 +97,7 @@ const LEVELS = 4.7;        // most zoom levels per second
 
 export function buildTrack(trip, built = {}) {
   const P = {}; let shift = 0;
-  for (const [id, p] of Object.entries(trip.places)) P[id] = { ...p, id, at: built.pins?.[id]?.at || p.at, sure: !p.approx || !!built.pins?.[id]?.found };
+  for (const [id, p] of Object.entries(trip.places)) P[id] = { ...p, id, at: built.pins?.[id]?.at || p.at, sure: !p.approx || (!!built.pins?.[id]?.found && built.pins[id].by === p.q?.[0]) };
   const dayIx = Object.fromEntries(trip.days.map((d, i) => [d.id, i]));
   const stops = trip.visits.map((v, i) => ({ ...v, i, place: P[v.p], dayI: dayIx[v.day] }));
   const legs = [], segs = []; let t = 0;

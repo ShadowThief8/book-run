@@ -28,8 +28,8 @@ const map = new maplibregl.Map({
       land: { type: 'geojson', data: 'data/provinces.json' }
     },
     layers: [
-      { id: 'globe', type: 'raster', source: 'globe', paint: { 'raster-brightness-max': .8, 'raster-fade-duration': 0 } },
-      { id: 'sat', type: 'raster', source: 'sat', paint: { 'raster-fade-duration': 240, 'raster-saturation': ['interpolate', ['linear'], ['zoom'], 5, -.12, 10, .06], 'raster-contrast': .06, 'raster-brightness-max': ['interpolate', ['linear'], ['zoom'], 4, .82, 7.5, .74, 10, .97] } },
+      { id: 'globe', type: 'raster', source: 'globe', paint: { 'raster-brightness-max': 1, 'raster-fade-duration': 0 } },
+      { id: 'sat', type: 'raster', source: 'sat', paint: { 'raster-fade-duration': 240, 'raster-saturation': ['interpolate', ['linear'], ['zoom'], 5, -.12, 10, .06], 'raster-contrast': .06, 'raster-brightness-max': ['interpolate', ['linear'], ['zoom'], 3.4, 1, 5, .84, 7.5, .8, 10, .98] } },
       { id: 'land', type: 'fill', source: 'land', paint: { 'fill-color': '#fff6e0', 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 3, .0, 4.4, .13, 6.6, .13, 8.6, 0] } },
       { id: 'landline', type: 'line', source: 'land', paint: { 'line-color': '#fff6e0', 'line-width': 1.4, 'line-opacity': ['interpolate', ['linear'], ['zoom'], 3.2, 0, 4.6, .6, 7, .5, 9, 0] } }
     ]
