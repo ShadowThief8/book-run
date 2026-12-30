@@ -35,8 +35,6 @@ const map = new maplibregl.Map({
     ]
   }
 });
-map.addControl(new maplibregl.AttributionControl({ compact: true }), 'top-left');
-for (const n of [0, 400, 1500]) setTimeout(() => { const a = $('.maplibregl-ctrl-attrib'); a?.classList.remove('maplibregl-compact-show'); a?.removeAttribute('open'); }, n);
 map.touchZoomRotate.enable(); map.keyboard.disable();
 map.on('error', () => {});              // a missing tile is never worth a crash
 let W = 0, H = 0, zs = 0, pad = {};
@@ -45,7 +43,7 @@ function fit() {
   W = innerWidth; H = innerHeight; cvs.width = Math.round(W * dpr); cvs.height = Math.round(H * dpr);
   zs = Math.log2(clamp(Math.sqrt(W * H) / 900, .6, 1.35));
   const small = W < 760, low = H < 520;
-  pad = low ? { top: 0, bottom: 70, left: 0, right: 0 } : small ? { top: 40, bottom: Math.round(H * .27), left: 0, right: 0 } : { top: 0, bottom: 90, left: Math.round(W * .12), right: 0 };
+  pad = low ? { top: 0, bottom: 80, left: 0, right: 0 } : small ? { top: 0, bottom: 150, left: 0, right: 0 } : { top: 0, bottom: 130, left: 0, right: 0 };
   map.setPadding(pad); if (mode === 'film') place(t);
 }
 
@@ -128,7 +126,7 @@ function cruise(dt) {
   if (!flying || flying.still) return; const F = flying; F.t += dt; const u = Math.min(F.t / F.T, 1); map.jumpTo(F.at(u)); if (u >= 1) { flying = null; F.then?.(); }
 }
 function go(T1, play = true) {
-  scrub = null; closeCard(); const from = mode; mode = 'film'; body.classList.remove('intro', 'roam', 'end'); ending = false;
+  scrub = null; closeCard(); const from = mode; mode = 'film'; body.classList.remove('intro', 'roam', 'whole'); ending = false;
   t = clamp(T1, 0, T.total - .02); flow = 0; rate = 1; hold = 0; setPlay(play); planned = performance.now(); lookahead();
   fly(camOpts(t), from === 'intro' ? 3300 : 0); wake();
 }
@@ -154,32 +152,35 @@ function finish() { setPlay(false); ending = true; setTimeout(() => { if (ending
 // ------------------------------------------------------------------ free exploring
 const home = () => W < 760 ? { center: [113.2, 30.6], zoom: 3.52, pitch: 0, bearing: 0 } : { center: [112.6, 31], zoom: Math.min(5.35, Math.log2(W * .62 / 25.6)), pitch: 0, bearing: 0 };
 function overview(end) {
-  setPlay(false); mode = 'roam'; scrub = null; body.classList.remove('intro'); body.classList.add('roam'); closeCard();
+  setPlay(false); mode = 'roam'; scrub = null; body.classList.remove('intro'); body.classList.add('roam', 'whole'); closeCard();
   const cities = new Set(T.stops.map(s => s.place.city)).size - 1;
   say(end ? { k: 'Trip so far', h: `${miles(T.km).replace(' mi', ' miles')}, ${cities} cities`, p: `${trip.next.map(n => n.label).join(' and ')} join the map once they happen. Tap any city to look around.`, c: '#f6f1e4' } : { k: 'Whole trip', h: 'Every stop, every day', p: 'Tap a city to fly in. Each day has its own color.', c: '#f6f1e4' });
-  picture(null); fly(home()); wake();
+  focusPhotos(null); fly(home()); wake();
 }
 function visitCity(id) {
-  mode = 'roam'; setPlay(false); body.classList.add('roam'); body.classList.remove('intro');
+  mode = 'roam'; setPlay(false); body.classList.add('roam'); body.classList.remove('intro', 'whole');
   const pl = Object.values(T.P).filter(p => p.city === id && T.stops.some(s => s.p === p.id)), C = trip.cities[id];
   const near = pl.filter(p => p.id !== 'zhg' || id !== 'aq'), xs = near.map(p => p.at[0]), ys = near.map(p => p.at[1]);
   const days = trip.days.filter((d, i) => T.stops.some(s => s.dayI === i && s.place.city === id));
-  say({ k: days.map(d => d.label).join(', '), h: C.en, zh: C.zh, p: `${pl.length} ${pl.length > 1 ? 'places' : 'place'}. Tap a pin to see what we did there.`, c: days[0].color }); picture(null);
-  const cam = map.cameraForBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: { top: 120, bottom: W < 760 ? 60 : 100, left: 50, right: W < 760 ? 90 : 320 }, maxZoom: 14.6 + zs });
+  const run = days.length > 2 && days.every((d, i) => !i || +d.date.slice(-2) === +days[i - 1].date.slice(-2) + 1);
+  say({ k: run ? `${days[0].label} to ${+days.at(-1).date.slice(-2)}` : days.map(d => d.label).join(', '), h: C.en, zh: C.zh, p: `${pl.length} ${pl.length > 1 ? 'places' : 'place'}. Tap a pin to see what we did there.`, c: days[0].color }); focusPhotos(pl.map(p => p.id));
+  const cam = map.cameraForBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: { top: 90, bottom: W < 760 ? 130 : 110, left: 60, right: W < 760 ? 60 : 180 }, maxZoom: 14.6 + zs });
   fly({ center: cam.center, zoom: Math.min(cam.zoom, 14.6 + zs), pitch: 30, bearing: 0 });
 }
 function visitPlace(id) {
   const s = film() && T.state(t), v = T.stops.filter(q => q.p === id), best = v.find(q => q.i === s?.stop?.i) || v.find(q => !q.night) || v[0];
-  mode = 'roam'; setPlay(false); body.classList.add('roam'); body.classList.remove('intro'); t = best.t0 + .05;
-  caption(best, true); fly({ center: best.place.at, zoom: best.place.zoom + zs, pitch: 50, bearing: 0 });
+  mode = 'roam'; setPlay(false); body.classList.add('roam'); body.classList.remove('intro', 'whole'); t = best.t0 + .05;
+  caption(best); fly({ center: best.place.at, zoom: best.place.zoom + zs, pitch: 50, bearing: 0 });
 }
 for (const e of ['dragstart', 'zoomstart', 'rotatestart', 'pitchstart']) map.on(e, ev => {
   if (!ev.originalEvent || mode === 'intro') return;
-  token++; flying = null; scrub = null; if (film()) { setPlay(false); flow = 0; mode = 'roam'; body.classList.add('roam'); } wake();
+  token++; flying = null; scrub = null; if (film()) { setPlay(false); flow = 0; mode = 'roam'; body.classList.add('roam'); } body.classList.remove('whole'); wake();
 });
 
+map.on('click', () => { if (film() && !flying) toggle(); });
+
 // ------------------------------------------------------------------ pins
-const labels = $('#labels'), pins = [], cap = $('#cap'), pic = $('#pic'); let picId = null;
+const labels = $('#labels'), pins = [], cap = $('#cap'), dock = $('#dock');
 const mk = (cls, at, name, c, tap) => { const b = el('button', 'pin ' + cls), i = el('i'), s = el('span', '', name); b.style.setProperty('--c', c); b.append(i, s); b.addEventListener('click', tap); labels.append(b); return { b, at, name, w: 0 }; };
 for (const [id, c] of Object.entries(trip.cities)) {
   const at = T.stops.filter(s => s.place.city === id), p = at.find(s => /hotel|^zz$|^aqh$/.test(s.p)) || at[at.length - 1];
@@ -213,13 +214,13 @@ function placePins(now, S) {
     p.pri = cur ? 0 : p.id === dest?.p ? 1 : p.town ? 2 : p.v.some(s => s.dayI === today) ? 3 : 4;
   }
   if (!sweep) return;
-  const cr = cap.getBoundingClientRect(), st = { top: picId ? pic.getBoundingClientRect().top : cr.top, right: cr.right }, under = p => W < 760 ? p.y > st.top - 6 : p.y > st.top - 6 && p.x < st.right + 10, live = pins.filter(p => p.on).sort((a, b) => a.pri - b.pri);
+  const edge = dock.getBoundingClientRect().top - 4, quiet = film() && playing, under = p => p.y > edge, live = pins.filter(p => p.on).sort((a, b) => a.pri - b.pri);
   for (const p of live) { const low = under(p) && !(p.cur); if (low !== p.low) { p.low = low; p.b.classList.toggle('low', low); } }
   const shown = live.filter(p => !p.low), hits = (r, me) => r[0] < 4 || r[2] > W - 4 || boxes.some(b => r[0] < b[2] && r[2] > b[0] && r[1] < b[3] && r[3] > b[1]) || shown.some(o => o !== me && Math.hypot(o.x - me.x, o.y - me.y) > 3 && o.x > r[0] - 7 && o.x < r[2] + 7 && o.y > r[1] - 7 && o.y < r[3] + 7);
   for (const p of shown) {
     p.w ||= p.b.offsetWidth;
     const side = f => f ? [p.x - p.w + 8, p.y - 11, p.x - 10, p.y + 11] : [p.x + 10, p.y - 11, p.x + p.w - 8, p.y + 11];
-    let flip = !!p.flip, mute = p.cur && W < 760; if (!mute && hits(side(flip), p)) { flip = !flip; if (hits(side(flip), p)) { mute = true; flip = !flip; } }
+    let flip = !!p.flip, mute = (p.cur && W < 760) || (quiet && !p.town && p.pri > 1); if (!mute && hits(side(flip), p)) { flip = !flip; if (hits(side(flip), p)) { mute = true; flip = !flip; } }
     if (flip !== !!p.flip) { p.flip = flip; p.b.classList.toggle('flip', flip); p.b.style.transform = `translate3d(${(flip ? p.x - p.w + 11 : p.x).toFixed(2)}px,${p.y.toFixed(2)}px,0)`; }
     if (mute !== p.mute) { p.mute = mute; p.b.classList.toggle('mute', mute); }
     if (!mute) boxes.push(side(flip));
@@ -293,85 +294,100 @@ map.on('render', () => {
 });
 
 // ------------------------------------------------------------------ words and pictures
-const ico = {
-  flight: '<path d="M12 2.5c.9 0 1.5 1.4 1.5 3.3v3L22 14v2l-8.5-2.5v4.3l2.5 1.9v1.5l-4-1.1-4 1.1v-1.5l2.5-1.9v-4.3L2 16v-2l8.5-5.2v-3c0-1.9.6-3.3 1.5-3.3z"/>',
-  coach: '<rect x="4" y="4" width="16" height="13" rx="2.5"/><path d="M4 11h16M7 17v2.5M17 17v2.5M7.5 14h.01M16.5 14h.01"/>',
-  train: '<rect x="6" y="3" width="12" height="14" rx="4"/><path d="M6 10h12M9 17l-2.5 4M15 17l2.5 4M9.5 13.5h.01M14.5 13.5h.01"/>',
-  walk: '<circle cx="13" cy="4.5" r="1.7"/><path d="m9 21 2.5-6-2-2.5L11 8l3.5 1.5L17 12M11 8 7.5 10v3M11.5 15l3 2 1 4"/>'
-};
 const word = { flight: 'Flight', coach: 'Coach', train: 'Train', walk: 'On foot' };
 let shown = '', capTimer = 0;
-function say({ k, icon, more, h, zh, p, c, list }) {
-  const key = [k, h, p].join('|'); if (key === shown) return; shown = key; cap.classList.add('swap'); clearTimeout(capTimer);
-  capTimer = setTimeout(() => {
-    const K = cap.querySelector('.kick'), X = cap.querySelector('.txt'); K.style.color = c; K.innerHTML = icon ? `<svg viewBox="0 0 24 24">${ico[icon]}</svg>` : ''; K.append(k); if (more) K.append(el('s', '', more));
-    cap.querySelector('h2').textContent = h; cap.querySelector('.zh').textContent = zh || ''; X.textContent = list ? '' : p; if (list) { const o = el('ol'); list.forEach(v => o.append(el('li', '', v))); X.append(o); }
-    cap.classList.remove('swap');
-  }, 140);
+function say({ k, more, h, zh, p, c }) {
+  const key = [k, h, p].join('|'); if (key === shown) return; const first = !shown; shown = key; clearTimeout(capTimer);
+  const put = () => {
+    const K = cap.querySelector('.kick'); K.children[0].style.background = c; K.children[1].textContent = k; K.children[2].textContent = more || '';
+    cap.querySelector('h2').textContent = h; dock.querySelector('.zh').textContent = zh || ''; dock.querySelector('.txt').textContent = p; dock.classList.remove('swap');
+  };
+  if (first) return put(); dock.classList.add('swap'); capTimer = setTimeout(put, 150);
 }
-const mine = {}; for (const p of photos) (mine[p.place] ||= []).push(p);
-const album = id => [...(mine[id] || []).map(p => ({ src: p.src, cap: p.caption || T.P[id].name, by: p.by ? 'Photo by ' + p.by : '' })), ...(built.photos?.[id] ? [{ src: `img/places/${id}.jpg`, cap: T.P[id].name, by: `${built.photos[id].by}, ${built.photos[id].licence}, via Wikimedia Commons`, href: built.photos[id].page }] : [])];
-const cache = {}; function warm(id) { const a = album(id)[0]; if (!a) return null; if (!cache[id]) { const i = new Image(); i.src = a.src; cache[id] = { i, ok: false }; i.decode().then(() => cache[id].ok = true, () => {}); } return cache[id]; }
-function picture(id) {
-  const a = id && album(id), ok = a?.length && warm(id)?.ok, want = ok ? id : null; if (want === picId) return; picId = want;
-  if (!want) { pic.classList.add('off'); return; }
-  const swap = () => { pic.querySelector('img').src = a[0].src; pic.querySelector('img').alt = a[0].cap; pic.querySelector('em').textContent = a.length > 1 ? a.length : ''; pic.hidden = false; requestAnimationFrame(() => pic.classList.remove('off')); };
-  if (pic.hidden || pic.classList.contains('off')) swap(); else { pic.classList.add('off'); setTimeout(() => { if (picId === want) swap(); }, 200); }
-}
-pic.addEventListener('click', () => { if (picId) enlarge(album(picId)[0]); });
-function caption(s, still) {
+const short = d => d.long.slice(0, 3) + ', ' + d.label;
+function caption(s) {
   const L = s.i && T.legs[s.i - 1], d = dayOf(s.dayI);
-  say({ k: L && !still ? word[s.by] + (s.train ? ' ' + s.train : '') : d.long, icon: L && !still ? s.by : null, more: L && !still ? miles(L.km) + ', ' + d.label : null, h: s.title, zh: s.place.zh, p: s.text + (s.place.sure || s.p === 'pd' ? '' : ' (Pin is approximate.)'), c: d.color });
-  picture(s.p);
+  say({ k: short(d), more: L ? `${word[s.by]}${s.train ? ' ' + s.train : ''}, ${miles(L.km)}` : '', h: s.title, zh: s.place.zh, p: s.text + (s.place.sure || s.p === 'pd' ? '' : ' (Pin is approximate.)'), c: d.color });
+  focusPhotos([s.p]);
 }
 function dayCard(d) {
   const names = [...new Set(d.stops.filter(s => !s.night && !/^(aqh|aqs|njs|hq)$/.test(s.p)).map(s => s.place.name))].slice(0, 4);
-  say({ k: d.long, h: d.city, list: names.length ? names : [d.stops[0].title], p: names.join(), c: d.color }); picture(null);
+  say({ k: short(d), h: d.city, p: names.length ? names.join(', ') + '.' : d.stops[0].title, c: d.color });
 }
 function closeCard() { shown = ''; }
-const big = $('#city'); let bigC = '';
-function cityTitle() {
-  let a = 0, id = ''; if (film() && !flying) for (const s of T.stops) if (s.i && s.place.city !== T.stops[s.i - 1].place.city) { const x = t - s.t0; if (x > -1.15 && x < 1.25) { a = Math.min(ease((x + 1.15) / .7), ease((1.25 - x) / .7)); id = s.place.city; big.style.transform = `translateY(${((x + 1.15) * -7).toFixed(1)}px) scale(${(1 + (x + 1.15) * .018).toFixed(4)})`; break; } }
-  if (id && id !== bigC) { bigC = id; big.firstElementChild.textContent = trip.cities[id].zh; big.lastElementChild.textContent = trip.cities[id].en; }
-  big.style.opacity = a;
-}
-const seek = $('#seek'), chips = []; let scrub = null, dayNow = -1, told = -1;
-trip.days.forEach((d, i) => { const b = el('button', 'day'); b.append(el('b', '', d.label), el('span', '', d.city)); b.style.setProperty('--c', d.color); b.addEventListener('click', () => go(T.days[i].t0)); $('#days').append(b); chips.push(b); });
-trip.next.forEach(d => { const b = el('div', 'day next'); b.append(el('b', '', d.label), el('span', '', d.city + ', soon')); $('#days').append(b); });
-function hud(now) {
-  if (mode === 'intro') return; cityTitle();
-  if (now - told < 90) return; told = now;
-  if (film()) {
-    const D = S.day, morning = D.i > 0 && S.stop && S.stop.dayI !== D.i;
-    if (morning) dayCard(D); else { const s = S.stop || (S.u > .1 || S.leg.T < 3 ? S.leg.to : S.leg.from.dayI === S.leg.to.dayI ? S.leg.from : S.leg.to); caption(s); if (S.leg && S.u < .45 && S.leg.to === s) picture(null); }
-    const n = T.stops[(S.leg ? S.leg.to.i : S.stop.i) + 1]; if (n) warm(n.p); if (S.leg) warm(S.leg.to.p);
-    if (document.activeElement !== seek || scrub == null) seek.value = t / T.total * 1000;
+
+// One film strip holds every photo of the trip, in order. It glides to the current stop
+// and stays put, so nothing pops in or out over the map.
+const strip = $('#strip'), shots = [];
+{ const seen = new Set();
+  for (const s of T.stops) { if (seen.has(s.p)) continue; seen.add(s.p); const d = dayOf(s.dayI);
+    for (const q of photos.filter(q => q.place === s.p)) shots.push({ p: s.p, d, src: q.src, thumb: q.thumb || q.src, cap: q.caption || s.place.name, by: q.by ? 'Photo by ' + q.by : '' });
+    for (const q of built.photos?.[s.p]?.items || []) shots.push({ p: s.p, d, src: `img/places/${q.f}.jpg`, thumb: `img/places/${q.f}-s.jpg`, cap: s.place.name, by: `${q.by}, ${q.licence}, Wikimedia Commons`, href: q.page });
   }
-  seek.style.setProperty('--p', t / T.total * 100 + '%'); body.style.setProperty('--day', S.day.color);
-  seek.setAttribute('aria-valuetext', `${S.day.long}, ${(S.stop || S.leg.to).title}`);
-  chips.forEach((b, i) => b.style.setProperty('--f', clamp((t - T.days[i].t0) / (T.days[i].t1 - T.days[i].t0)).toFixed(3)));
-  if (S.day.i !== dayNow) { chips[dayNow]?.classList.remove('now'); dayNow = S.day.i; const b = chips[dayNow]; b.classList.add('now'); const box = $('#days'); box.scrollTo({ left: b.offsetLeft - (box.clientWidth - b.offsetWidth) / 2, behavior: calm ? 'auto' : 'smooth' }); }
+  shots.forEach((q, i) => { const b = el('button'), m = el('img'); m.alt = q.cap; m.decoding = 'async'; m.addEventListener('load', () => b.classList.add('in')); m.addEventListener('error', () => b.remove()); b.append(m); b.style.setProperty('--c', q.d.color); b.addEventListener('click', () => openShot(i)); strip.append(b); q.b = b; q.m = m; });
+  if (!shots.length) strip.hidden = true;
+}
+const loadStrip = () => shots.forEach((q, i) => setTimeout(() => { q.m.src = q.thumb; }, i * 40));
+let focused = '-';
+function focusPhotos(ids) {
+  const key = ids ? ids.join() : '*'; if (key === focused) return; focused = key; let first = null;
+  for (const q of shots) { const on = !ids || ids.includes(q.p); q.b.classList.toggle('on', on); if (on && ids && !first) first = q.b; }
+  if (first) strip.scrollTo({ left: first.offsetLeft - parseFloat(getComputedStyle(strip).paddingLeft), behavior: calm ? 'auto' : 'smooth' });
+}
+
+// Chapter titles: a new city, or a new morning
+const big = $('#city'); let bigC = '';
+function chapter() {
+  let a = 0, id = '', x = 0;
+  if (film() && !flying) {
+    for (const s of T.stops) if (s.i && s.place.city !== T.stops[s.i - 1].place.city) { const q = t - s.t0; if (q > -1.1 && q < 1.05) { x = q + 1.1; a = Math.min(ease(x / .6), ease((2.15 - x) / .6)); id = 'c' + s.place.city; break; } }
+    if (!id) for (const d of T.days) if (d.i && playing) { const q = t - d.t0; if (q > 0 && q < 1.5) { x = q; a = Math.min(ease(q / .4), ease((1.5 - q) / .5)); id = 'd' + d.i; break; } }
+  }
+  if (id && id !== bigC) { bigC = id; const day = id[0] === 'd', d = day && T.days[+id.slice(1)], c = !day && trip.cities[id.slice(1)]; big.classList.toggle('date', day); big.firstElementChild.textContent = day ? d.label : c.zh; big.lastElementChild.textContent = day ? d.long.split(',')[0] + (/^(Into|To) /.test(d.city) ? ', ' + d.city.toLowerCase().replace(/shanghai|china/, m => m[0].toUpperCase() + m.slice(1)) : ' in ' + d.city) : c.en; }
+  big.style.opacity = a; if (a) big.style.transform = `translateY(${(x * -6).toFixed(1)}px)`;
+}
+
+// Days: one bar each. Tap to jump, drag to scrub.
+const daysBox = $('#days'), segs = []; let scrub = null, dayNow = -1, told = -1;
+trip.days.forEach((d, i) => { const b = el('button'), n = d.date.slice(-2).replace(/^0/, ''); b.append(el('i'), el('b', '', n), el('span', '', d.city)); b.style.setProperty('--c', d.color); b.setAttribute('aria-label', `${d.long}, ${d.city}`); b.addEventListener('click', () => { if (!dragged) go(T.days[i].t0, playing || !film()); }); daysBox.append(b); segs.push(b); });
+trip.next.forEach(d => { const b = el('div', 'next'); b.append(el('i'), el('b', '', d.label.split(' ')[1]), el('span', '', d.city)); b.title = d.label + ', soon'; daysBox.append(b); });
+let down = null, dragged = false;
+daysBox.addEventListener('pointerdown', e => { down = e.clientX; dragged = false; });
+addEventListener('pointermove', e => {
+  if (down == null || (!dragged && Math.abs(e.clientX - down) < 7)) return;
+  if (!dragged) { dragged = true; token++; flying = null; map.stop(); setPlay(false); flow = 0; ending = false; mode = 'film'; body.classList.remove('roam', 'whole'); }
+  let i = segs.findIndex(b => e.clientX < b.getBoundingClientRect().right); if (i < 0) i = segs.length - 1;
+  const q = segs[i].getBoundingClientRect(); scrub = Math.min(mix(T.days[i].t0, T.days[i].t1, clamp((e.clientX - q.left) / q.width)), T.total - .02);
+});
+for (const e of ['pointerup', 'pointercancel']) addEventListener(e, () => { if (down != null && dragged) { planned = 0; lookahead(); } down = null; });
+function hud(now) {
+  if (mode === 'intro') return; chapter();
+  if (now - told < 90) return; told = now;
+  if (film() && !flying) {
+    const D = S.day; if (D.i > 0 && S.stop && S.stop.dayI !== D.i) dayCard(D); else caption(S.stop || (S.u > .1 || S.leg.T < 3 || S.leg.from.dayI !== S.leg.to.dayI ? S.leg.to : S.leg.from));
+  } else if (film()) caption(S.stop || S.leg.to);
+  body.style.setProperty('--day', S.day.color);
+  segs.forEach((b, i) => b.style.setProperty('--f', clamp((t - T.days[i].t0) / (T.days[i].t1 - T.days[i].t0)).toFixed(3)));
+  if (S.day.i !== dayNow) { segs[dayNow]?.classList.remove('now'); dayNow = S.day.i; segs[dayNow].classList.add('now'); }
 }
 
 // ------------------------------------------------------------------ controls
 $('#play1').addEventListener('click', () => go(0));
 $('#look').addEventListener('click', () => overview());
 $('#bAll').addEventListener('click', () => overview());
-$('#home').addEventListener('click', () => { setPlay(false); token++; flying = null; map.stop(); mode = 'intro'; t = 0; closeCard(); picture(null); body.className = 'intro'; big.style.opacity = 0; if (document.fullscreenElement) document.exitFullscreen(); });
+$('#home').addEventListener('click', () => { setPlay(false); token++; flying = null; map.stop(); mode = 'intro'; t = 0; closeCard(); body.className = 'intro'; big.style.opacity = 0; if (document.fullscreenElement) document.exitFullscreen(); });
 $('#bPlay').addEventListener('click', toggle);
 $('#bPrev').addEventListener('click', () => step(-1));
 $('#bNext').addEventListener('click', () => step(1));
-$('#bRate').addEventListener('click', () => { speed = { 1: 1.5, 1.5: 2, 2: .75, .75: 1 }[speed]; $('#bRate').textContent = speed + 'x'; });
-seek.addEventListener('input', () => { if (!film()) { mode = 'film'; body.classList.remove('roam', 'end'); } ending = false; token++; flying = null; map.stop(); setPlay(false); flow = 0; scrub = seek.value / 1000 * (T.total - .02); });
-seek.addEventListener('change', () => { planned = 0; lookahead(); seek.blur(); });
+$('#bRate').addEventListener('click', () => { speed = { 1: 1.5, 1.5: 2, 2: .75, .75: 1 }[speed]; $('#bRate').textContent = `Speed ${speed}x`; });
 addEventListener('keydown', e => {
   if (e.target.closest('dialog') || e.metaKey || e.ctrlKey || e.altKey) return; const k = e.key.toLowerCase();
-  if (k === ' ' && !e.target.closest('button,a')) { e.preventDefault(); toggle(); } else if (k === 'arrowright' && e.target !== seek) step(1); else if (k === 'arrowleft' && e.target !== seek) step(-1); else if (k === 'f') full(); else if (k === 'escape' && body.classList.contains('film')) film_(false); else return; wake();
+  if (k === ' ' && !e.target.closest('button,a')) { e.preventDefault(); toggle(); } else if (k === 'arrowright') step(1); else if (k === 'arrowleft') step(-1); else if (k === 'f') full(); else if (k === 'escape' && body.classList.contains('film')) film_(false); else return; wake();
 });
 let waking = 0;
 function wake() { body.classList.add('wake'); clearTimeout(waking); waking = setTimeout(() => body.classList.remove('wake'), 2400); }
 for (const e of ['pointermove', 'pointerdown', 'focusin']) addEventListener(e, wake, { passive: true });
-function film_(on) { body.classList.toggle('film', on); $('#bFull span').textContent = on ? 'Exit full screen' : 'Full screen'; }
+function film_(on) { body.classList.toggle('film', on); $('#bFull span').textContent = on ? 'Exit' : 'Full screen'; $('#bFull').setAttribute('aria-label', on ? 'Exit full screen' : 'Full screen'); }
 async function full() {
   const on = !body.classList.contains('film'); film_(on);
   try { if (on) { await (document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }) ?? document.documentElement.webkitRequestFullscreen?.()); } else if (document.fullscreenElement) await document.exitFullscreen(); } catch { /* iPhone: the interface still steps aside */ }
@@ -391,28 +407,38 @@ for (const n of news) {
   const a = el('a'), m = el('i', 'mark', n.mark), w = el('div'); a.href = n.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; m.style.setProperty('--m', n.c);
   w.append(el('b', '', n.title)); if (n.orig) { const q = el('q', '', n.orig); q.lang = 'zh-Hans'; w.append(q); } w.append(el('small', '', `${n.outlet} (${n.by}). ${n.type}, ${n.date}`)); a.append(m, w); $('#dNews .list').append(a);
 }
-press.addEventListener('click', () => { setPlay(false); $('#dNews').showModal(); });
-function enlarge(a) { setPlay(false); const d = $('#dPic'); d.querySelector('img').src = a.src; d.querySelector('img').alt = a.cap; const c = d.querySelector('figcaption'); c.textContent = a.cap; if (a.by) { const s = el('small'); if (a.href?.startsWith('https://')) { const l = el('a', '', a.by); l.href = a.href; l.target = '_blank'; l.rel = 'noopener noreferrer'; l.style.color = 'inherit'; s.append(l); } else s.textContent = a.by; c.append(s); } d.showModal(); }
+for (const b of [press, $('#bNews')]) b.addEventListener('click', () => { setPlay(false); $('#dNews').showModal(); });
 // The group key travels only in the link people were sent. It is never stored in this site.
 const key = /^#[a-f0-9]{32,64}$/.test(location.hash) ? location.hash : '';
+if (key) document.querySelectorAll('.album').forEach(a => { a.href = 'https://flying-tigers-atlas-26k.axialnacre8.chatgpt.site/' + key; a.hidden = false; });
+const view = $('#view'), reel = view.querySelector('.reel'); let at = -1;
+function openShot(i) {
+  setPlay(false); if (!reel.children.length) shots.forEach(q => { const f = el('figure'), m = el('img'); m.alt = q.cap; f.append(m); reel.append(f); q.big = m; });
+  view.showModal(); at = -1; reel.scrollTo({ left: i * reel.clientWidth, behavior: 'instant' }); showShot(i);
+}
+function showShot(i) {
+  if (i === at || !shots[i]) return; at = i; const q = shots[i]; for (const k of [i, i + 1, i - 1]) if (shots[k] && !shots[k].big.src) shots[k].big.src = shots[k].src;
+  view.querySelector('.foot b').textContent = `${q.cap}, ${q.d.label}`; const s = view.querySelector('.foot small'); s.textContent = '';
+  if (q.href?.startsWith('https://')) { const l = el('a', '', q.by); l.href = q.href; l.target = '_blank'; l.rel = 'noopener noreferrer'; s.append(l); } else s.textContent = q.by;
+}
+reel.addEventListener('scroll', () => showShot(Math.round(reel.scrollLeft / reel.clientWidth)), { passive: true });
+view.addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); reel.scrollTo({ left: clamp(at + d, 0, shots.length - 1) * reel.clientWidth, behavior: calm ? 'instant' : 'smooth' }); } });
 $('#bPhotos').addEventListener('click', () => {
-  setPlay(false); const d = $('#dPhotos'), wall = d.querySelector('.wall'), add = d.querySelector('.add'); wall.textContent = '';
-  if (key) { add.href = 'https://flying-tigers-atlas-26k.axialnacre8.chatgpt.site/' + key; add.hidden = false; }
-  d.querySelector('.sub').textContent = photos.length ? `${photos.length} photos from the trip.` : key ? 'Add your full quality photos to the group album. The best ones get pinned to the map here.' : 'Photos from the group appear here and on the map at the place they were taken.';
-  for (const s of T.stops) { const a = mine[s.p]; if (!a || wall.querySelector(`[data-p="${s.p}"]`)) continue; const h = el('h3', '', s.place.name); h.dataset.p = s.p; wall.append(h); a.forEach((p, i) => { const b = el('button'), m = el('img'); m.loading = 'lazy'; m.src = p.src; m.alt = p.caption || s.place.name; b.append(m); b.addEventListener('click', () => { d.close(); enlarge(album(s.p)[i]); }); wall.append(b); }); }
-  if (!photos.length) for (const s of T.stops) { const a = album(s.p)[0]; if (!a || wall.querySelector(`[data-p="${s.p}"]`)) continue; const b = el('button'), m = el('img'); b.dataset.p = s.p; m.loading = 'lazy'; m.src = a.src; m.alt = a.cap; b.append(m); b.addEventListener('click', () => { d.close(); enlarge(a); }); wall.append(b); }
+  setPlay(false); const d = $('#dPhotos'), wall = d.querySelector('.wall'); wall.textContent = '';
+  d.querySelector('.sub').textContent = key ? 'Everyone can add full quality photos in the group album.' : 'Use the group link you were sent to add photos of your own.';
+  let last = null; shots.forEach((q, i) => { if (q.d !== last) { last = q.d; wall.append(el('h3', '', `${q.d.label}, ${q.d.city}`)); } const b = el('button'), m = el('img'); m.loading = 'lazy'; m.src = q.thumb; m.alt = q.cap; b.append(m); b.addEventListener('click', () => { d.close(); openShot(i); }); wall.append(b); });
   d.showModal();
 });
 { const A = $('#dAbout .about'), p = s => { const e = el('p', '', s); A.append(e); return e; };
   p('Made by Sky, with AI. The route follows one team from Los Angeles; other teams flew in from across the country and met us in Shanghai.');
   p('Coach lines follow the likely streets between stops, not a GPS recording. Pins marked approximate are close, not exact.');
   p('Satellite imagery: Esri, Maxar, Earthstar Geographics and the GIS User Community. Globe: NASA Blue Marble. Streets and rail: OpenStreetMap contributors. Province shapes: Natural Earth.');
-  const u = el('ul'); for (const [id, c] of Object.entries(built.photos || {})) { const l = el('li'), a = el('a', '', `${T.P[id].name}: ${c.by}, ${c.licence}`); if (c.page?.startsWith('https://')) a.href = c.page; a.target = '_blank'; a.rel = 'noopener noreferrer'; l.append(a); u.append(l); } A.append(u);
-  const b = el('button', '', 'About this map'); b.style.cssText = 'text-decoration:underline;text-underline-offset:3px;margin-top:20px;min-height:44px;color:var(--soft);font-size:15px'; b.addEventListener('click', () => $('#dAbout').showModal()); $('#start>div').append(b); }
+  const u = el('ul'); for (const [id, e] of Object.entries(built.photos || {})) for (const c of e.items || []) { const l = el('li'), a = el('a', '', `${T.P[id].name}: ${c.by}, ${c.licence}`); if (c.page?.startsWith('https://')) a.href = c.page; a.target = '_blank'; a.rel = 'noopener noreferrer'; l.append(a); u.append(l); } A.append(u);
+  const b = el('button', '', 'About this map'); b.style.cssText = 'text-decoration:underline;text-underline-offset:3px;margin-top:20px;min-height:44px;color:var(--soft);font-size:15px'; b.addEventListener('click', () => $('#dAbout').showModal()); $('#start>div').append(b, el('p', 'credit', 'Satellite: Esri, Maxar, Earthstar Geographics. Map data: OpenStreetMap.')); dock.querySelector('.more>div').append(el('p', 'credit', 'Satellite: Esri, Maxar, Earthstar Geographics')); }
 $('#lede').textContent = `68 students and teachers. ${T.stops.length} stops so far. Fly every mile of it, day by day.`;
 
 // ------------------------------------------------------------------ go
 addEventListener('resize', fit); addEventListener('orientationchange', fit); fit(); intro();
-map.once('load', () => { t = 0; lookahead(); for (const id of ['lax', 'hgh', 'tfu']) warm(id); });
+map.once('load', () => { t = 0; lookahead(); setTimeout(loadStrip, 900); });
 requestAnimationFrame(frame);
 window.__trip = { T, tiles, map, go, get t() { return t; }, set t(v) { t = v; }, get mode() { return mode; }, setPlay, overview, visitCity, visitPlace, state: () => S };

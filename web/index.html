@@ -39,11 +39,12 @@
 <div id="city" aria-hidden="true"><b lang="zh-Hans"></b><span></span></div>
 
 <header id="top">
-  <button id="home" class="brand" aria-label="Back to the start"><strong>Flying Tigers</strong><span>Winter in China</span></button>
+  <button id="home" class="brand" aria-label="Back to the start"><strong>Flying Tigers</strong></button>
   <nav aria-label="Trip">
-    <button id="bAll" class="tool"><svg viewBox="0 0 24 24"><path d="M9 4 3.5 6.2v13.3L9 17.4l6 2.2 5.5-2.2V4.1L15 6.3 9 4zM9 4v13.4M15 6.3v13.3"/></svg><span>Whole trip</span></button>
-    <button id="bPhotos" class="tool"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="m4 17 5-4 3.5 2.7L16 12l4.5 4"/></svg><span>Photos</span></button>
-    <button id="bFull" class="tool"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span>Full screen</span></button>
+    <button id="bAll" aria-label="Whole trip"><svg viewBox="0 0 24 24"><path d="M9 4 3.5 6.2v13.3L9 17.4l6 2.2 5.5-2.2V4.1L15 6.3 9 4zM9 4v13.4M15 6.3v13.3"/></svg><span>Whole trip</span></button>
+    <button id="bNews" aria-label="In the news"><svg viewBox="0 0 24 24"><path d="M4 5h13v13.5H6A2 2 0 0 1 4 16.5zM17 9h3v7.5a2 2 0 0 1-3 1.7M7.5 8.5h6v3.5h-6zM7.5 15h6"/></svg><span>News</span></button>
+    <button id="bPhotos" aria-label="Photos"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="m4 17 5-4 3.5 2.7L16 12l4.5 4"/></svg><span>Photos</span></button>
+    <button id="bFull" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span>Full screen</span></button>
   </nav>
 </header>
 
@@ -57,25 +58,21 @@
   </div>
 </main>
 
-<section id="story" aria-live="polite">
-  <button id="pic" hidden aria-label="See this photo larger"><img alt=""><em></em></button>
-  <div id="cap"><p class="kick"></p><h2></h2><p class="zh" lang="zh-Hans"></p><p class="txt"></p></div>
+<section id="dock" aria-label="Player">
+  <div id="cap" aria-live="polite"><p class="kick"><i></i><b></b><s></s></p><h2></h2></div>
+  <div class="ctl">
+    <button id="bPrev" aria-label="Previous stop"><svg viewBox="0 0 24 24"><path d="M18.5 5.5v13L9 12zM6 5.5v13"/></svg></button>
+    <button id="bPlay" aria-label="Play"><svg class="pl" viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z"/></svg><svg class="pa" viewBox="0 0 24 24"><path d="M8 5.5v13M16 5.5v13"/></svg></button>
+    <button id="bNext" aria-label="Next stop"><svg viewBox="0 0 24 24"><path d="M5.5 5.5v13L15 12zM18 5.5v13"/></svg></button>
+  </div>
+  <div class="more"><div><p class="zh" lang="zh-Hans"></p><p class="txt"></p><button id="bRate" aria-label="Playback speed">Speed 1x</button></div></div>
+  <div id="strip" aria-label="Photos from the trip"></div>
+  <div id="days" role="group" aria-label="Days"></div>
 </section>
 
-<footer id="deck">
-  <div class="bar">
-    <button id="bPrev" aria-label="Previous stop"><svg viewBox="0 0 24 24"><path d="M18 5.5v13L8.5 12zM6 5.5v13" /></svg></button>
-    <button id="bPlay" aria-label="Play"><svg class="pl" viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z"/></svg><svg class="pa" viewBox="0 0 24 24"><path d="M7.5 5v14M16.5 5v14"/></svg></button>
-    <button id="bNext" aria-label="Next stop"><svg viewBox="0 0 24 24"><path d="M6 5.5v13l9.5-6.5zM18 5.5v13"/></svg></button>
-    <input id="seek" type="range" min="0" max="1000" step="1" value="0" aria-label="Position in the trip">
-    <button id="bRate" aria-label="Playback speed">1x</button>
-  </div>
-  <div id="days" role="group" aria-label="Days"></div>
-</footer>
-
 <dialog id="dNews"><form method="dialog"><button class="x" aria-label="Close"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></form><h2>In the news</h2><p class="sub">Stories about this trip. Each one opens on the outlet's own site.</p><div class="list"></div></dialog>
-<dialog id="dPhotos"><form method="dialog"><button class="x" aria-label="Close"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></form><h2>Photos</h2><p class="sub"></p><a class="primary add" target="_blank" rel="noopener noreferrer" hidden>Add your photos</a><div class="wall"></div></dialog>
-<dialog id="dPic"><form method="dialog"><button class="x" aria-label="Close"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></form><figure><img alt=""><figcaption></figcaption></figure></dialog>
+<dialog id="dPhotos"><form method="dialog"><button class="x" aria-label="Close"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></form><h2>Photos</h2><p class="sub"></p><a class="primary album" target="_blank" rel="noopener noreferrer" hidden>Open the group album</a><div class="wall"></div></dialog>
+<dialog id="view" aria-label="Photos"><form method="dialog"><button class="x" aria-label="Close"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></form><div class="reel" tabindex="0" autofocus></div><div class="foot"><p><b></b><small></small></p><a class="ghost album" target="_blank" rel="noopener noreferrer" hidden>Group album</a></div></dialog>
 <dialog id="dAbout"><form method="dialog"><button class="x" aria-label="Close"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></form><h2>About this map</h2><div class="about"></div></dialog>
 <noscript><p style="position:fixed;inset:auto 20px 20px;color:#fff">This map needs JavaScript.</p></noscript>
 <script type="module" src="app.js"></script>

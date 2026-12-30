@@ -170,42 +170,61 @@ def routes(trip, pin, old):
 # ---------------------------------------------------------------- photos
 def strip(h): return re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', '', h or '')).strip()
 
+# Never show these next to a place, whatever the search returns.
+BLOCK = r"\b(map|plan|logo|icon|sign|signage|ticket|timetable|diagram|menu|toilet|restroom|skeletons?|remains|bones?|corpses?|victims?|bodies|execution|killing|beheading|19[0-4]\d)\b|地图|标志|遗骨|遗骸|遇难者|示意图"
+FIELDS = 'prop=imageinfo&iiprop=url|extmetadata|size&iiurlwidth=1280'
+COMMONS = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&'
+
+def usable(pg):
+    ii = (pg.get('imageinfo') or [None])[0]; name = pg['title'].split(':', 1)[1]
+    if not ii or not re.search(r'\.jpe?g$', name, re.I) or ii['width'] < 1000 or not .95 < ii['width'] / ii['height'] < 2.3: return None
+    m = ii.get('extmetadata', {}); lic = strip(m.get('LicenseShortName', {}).get('value'))
+    if not re.search(r'CC|public domain|PD|GFDL|FAL', lic, re.I): return None
+    return {'file': name, 'by': (strip(m.get('Artist', {}).get('value')) or 'Wikimedia Commons')[:80], 'licence': lic, 'page': ii.get('descriptionurl'), 'big': ii.get('thumburl') or ii['url']}
+
+def candidates(spec):
+    """'en:Title' is an article's lead picture, 'search:words|must match' a filtered Commons search."""
+    lang, rest = spec.split(':', 1); time.sleep(.4)
+    if lang == 'search':
+        text, must = rest.split('|', 1)
+        pages = getj(COMMONS + 'generator=search&gsrnamespace=6&gsrlimit=40&' + FIELDS + '&gsrsearch=' + q(text)).get('query', {}).get('pages', [])
+        pages = [x for x in sorted(pages, key=lambda x: x.get('index', 99)) if re.search(must, x['title'], re.I) and not re.search(BLOCK, x['title'], re.I)]
+    else:
+        pg = getj(f'https://{lang}.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&prop=pageimages&piprop=name&titles={q(rest)}')['query']['pages'][0]
+        if not pg.get('pageimage'): return []
+        pages = getj(COMMONS + FIELDS + '&titles=' + q('File:' + pg['pageimage']))['query']['pages']
+    return [u for u in map(usable, pages) if u]
+
 def photos(trip, old):
-    out = {}; os.makedirs(os.path.join(OUT, 'img', 'places'), exist_ok=True)
+    out = {}; folder = os.path.join(OUT, 'img', 'places'); os.makedirs(folder, exist_ok=True)
     for pid, p in trip['places'].items():
         if not p.get('wiki'): continue
-        sig = json.dumps(p['wiki'], ensure_ascii=False); dst = os.path.join(OUT, 'img', 'places', pid + '.jpg')
-        prev = old.get('photos', {}).get(pid)
-        if prev and prev.get('sig') == sig:
+        most = p.get('most', 4); sig = json.dumps([p['wiki'], most, 2], ensure_ascii=False); prev = old.get('photos', {}).get(pid)
+        if prev and prev.get('sig') == sig and prev.get('items'):
             try:
-                blob = get(f'{LIVE}/img/places/{pid}.jpg')
-                if blob[:2] == b'\xff\xd8': open(dst, 'wb').write(blob); out[pid] = prev; continue
+                for it in prev['items']:
+                    for end in ('', '-s'):
+                        blob = get(f"{LIVE}/img/places/{it['f']}{end}.jpg")
+                        if blob[:2] != b'\xff\xd8': raise RuntimeError('not a picture')
+                        open(os.path.join(folder, f"{it['f']}{end}.jpg"), 'wb').write(blob)
+                out[pid] = prev; continue
             except Exception as e: note('photo', pid, 'not reusable:', e)
-        for t in p['wiki']:
-            lang, title = t.split(':', 1)
-            try:
-                if lang == 'search':
-                    text, must = title.split('|', 1)
-                    j = getj('https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&generator=search&gsrnamespace=6&gsrlimit=30&prop=imageinfo&iiprop=size&gsrsearch=' + q(text))
-                    ok = [x for x in sorted(j.get('query', {}).get('pages', []), key=lambda x: x.get('index', 99)) if re.search(must, x['title'], re.I) and re.search(r'\.jpe?g$', x['title'], re.I) and x['imageinfo'][0]['width'] >= 1200 and .7 < x['imageinfo'][0]['width'] / x['imageinfo'][0]['height'] < 2.2]
-                    note('SEARCH', pid, text, '| kept', [x['title'] for x in ok[:3]], '| all', [(x['title'][5:70], x['imageinfo'][0]['width'], x['imageinfo'][0]['height']) for x in j.get('query', {}).get('pages', [])[:9]])
-                    if not ok: continue
-                    name = ok[0]['title'].split(':', 1)[1]
-                time.sleep(.3)
-                if lang != 'search': j = getj(f'https://{lang}.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&prop=pageimages&piprop=name&titles={q(title)}')
-                if lang != 'search': name = j['query']['pages'][0].get('pageimage')
-                if not name or not re.search(r'\.jpe?g$', name, re.I): note('photo', pid, t, 'no usable lead image', name); continue
-                j = getj('https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&prop=imageinfo&iiprop=url|extmetadata|size&iiurlwidth=1280&titles=' + q('File:' + name))
-                ii = j['query']['pages'][0].get('imageinfo')
-                if not ii: note('photo', pid, 'not on Commons', name); continue
-                ii = ii[0]; m = ii.get('extmetadata', {}); lic = strip(m.get('LicenseShortName', {}).get('value'))
-                if not re.search(r'CC|public domain|PD|GFDL|FAL', lic, re.I): note('photo', pid, 'licence unclear', lic); continue
-                blob = get(ii.get('thumburl') or ii['url'], timeout=40)
-                if blob[:2] != b'\xff\xd8' or len(blob) > 3_000_000: note('photo', pid, 'bad file', len(blob)); continue
-                open(dst, 'wb').write(blob)
-                out[pid] = {'sig': sig, 'file': name, 'by': strip(m.get('Artist', {}).get('value'))[:80] or 'Wikimedia Commons', 'licence': lic, 'page': ii.get('descriptionurl'), 'w': ii.get('thumbwidth') or ii['width'], 'h': ii.get('thumbheight') or ii['height']}
-                note('photo', pid, name, '|', out[pid]['by'], '|', lic); break
-            except Exception as e: note('photo', pid, t, 'failed:', e)
+        items, stems = [], {}
+        for spec in p['wiki']:
+            if len(items) >= most: break
+            try: found = candidates(spec)
+            except Exception as e: note('photo', pid, spec, 'failed:', e); continue
+            for c in found:
+                if len(items) >= most: break
+                stem = re.sub(r'[\d\W_]+', '', c['file'].lower())[:40]
+                if any(c['file'] == i['file'] for i in items) or stems.get(stem, 0) >= 2: continue
+                try:
+                    f = f'{pid}-{len(items) + 1}'; big = get(c['big'], timeout=40); small = get(re.sub(r'/\d+px-', '/330px-', c['big']), timeout=30)
+                    if big[:2] != b'\xff\xd8' or small[:2] != b'\xff\xd8' or len(big) > 3_000_000: continue
+                    open(os.path.join(folder, f + '.jpg'), 'wb').write(big); open(os.path.join(folder, f + '-s.jpg'), 'wb').write(small)
+                    items.append({'f': f, 'file': c['file'], 'by': c['by'], 'licence': c['licence'], 'page': c['page']}); stems[stem] = stems.get(stem, 0) + 1; time.sleep(.25)
+                except Exception as e: note('photo', pid, c['file'], 'failed:', e)
+        if items: out[pid] = {'sig': sig, 'items': items}
     return out
 
 def main():
@@ -220,7 +239,7 @@ def main():
     note('--- summary'); 
     for k, v in b['pins'].items(): note('PIN', k, v['at'], v.get('by'), '=>', v.get('found'))
     for k, v in b['routes'].items(): note('ROUTE', k, 'real' if v.get('real') else 'curve', v.get('km'), 'km', len(v.get('path', [])), 'pts')
-    for k in trip['places']: v = b['photos'].get(k); note('PHOTO', k, v and v['file'], '|', v and v['by'], '|', v and v['licence'])
+    for k in trip['places']: note('PHOTO', k, ' ;; '.join(i['file'] for i in b['photos'].get(k, {}).get('items', [])) or 'none')
     json.dump(b, open(os.path.join(OUT, 'data', 'built.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     open(os.path.join(OUT, 'data', 'build-log.txt'), 'w', encoding='utf-8').write('\n'.join(log) + f'\ntook {time.time() - START:.0f}s\n')
     note('built site-dist in', round(time.time() - START), 's')
