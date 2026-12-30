@@ -16,7 +16,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 WEB, OUT = os.path.join(ROOT, 'web'), os.path.join(ROOT, 'site-dist')
 LIVE = 'https://flying-tigers.book-run.pages.dev'
 UA = 'FlyingTigersTripMap/1.0 (https://github.com/ShadowThief8/book-run; static site build)'
-START, BUDGET = time.time(), 420
+START, BUDGET = time.time(), 600
 OFFLINE = bool(os.environ.get('OFFLINE'))
 log = []
 
@@ -175,6 +175,14 @@ BLOCK = r"\b(map|plan|logo|icon|sign|signage|ticket|timetable|diagram|menu|toile
 FIELDS = 'prop=imageinfo&iiprop=url|extmetadata|size&iiurlwidth=1280'
 COMMONS = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&'
 
+def commons(params):
+    """Ask Commons, and wait politely when it says it is busy instead of taking that for an empty answer."""
+    for k in range(6):
+        j = getj(COMMONS + params)
+        if 'error' not in j: return j
+        note('commons busy:', j['error'].get('code'), 'try', k + 1); time.sleep(3 + 4 * k)
+    raise RuntimeError('commons stayed busy')
+
 def usable(pg):
     ii = (pg.get('imageinfo') or [None])[0]; name = pg['title'].split(':', 1)[1]
     if not ii or not re.search(r'\.jpe?g$', name, re.I) or ii['width'] < 1000 or not .6 < ii['width'] / ii['height'] < 2.6: return None
@@ -184,20 +192,21 @@ def usable(pg):
 
 def candidates(spec):
     """'en:Title' is an article's lead picture, 'search:words|must match' a filtered Commons search."""
-    lang, rest = spec.split(':', 1); time.sleep(.4)
+    lang, rest = spec.split(':', 1); time.sleep(1.5)
+    if lang == 'file': return [u for u in map(usable, commons(FIELDS + '&titles=' + q('File:' + rest))['query']['pages']) if u]
     if lang == 'search':
         text, must = rest.split('|', 1)
         # Titles first, details second and in small batches: a combined query silently leaves details out.
-        hits = [h['title'] for h in getj(COMMONS + 'list=search&srnamespace=6&srlimit=50&srsearch=' + q(text)).get('query', {}).get('search', [])]
+        hits = [h['title'] for h in commons('list=search&srnamespace=6&srlimit=50&srsearch=' + q(text)).get('query', {}).get('search', [])]
         keep = [h for h in hits if re.search(must, h, re.I) and not re.search(BLOCK, h, re.I) and re.search(r'\.jpe?g$', h, re.I)][:14]
         note('SEARCH', text, '|', len(hits), 'hits,', len(keep), 'match'); found = {}
         for k in range(0, len(keep), 7):
-            time.sleep(.3); j = getj(COMMONS + FIELDS + '&titles=' + q('|'.join(keep[k:k + 7])))['query']; found.update({x['title']: x for x in j['pages']})
+            time.sleep(1); j = commons(FIELDS + '&titles=' + q('|'.join(keep[k:k + 7])))['query']; found.update({x['title']: x for x in j['pages']})
         pages = [found[h] for h in keep if h in found]
     else:
         pg = getj(f'https://{lang}.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&prop=pageimages&piprop=name&titles={q(rest)}')['query']['pages'][0]
         if not pg.get('pageimage'): return []
-        pages = getj(COMMONS + FIELDS + '&titles=' + q('File:' + pg['pageimage']))['query']['pages']
+        pages = commons(FIELDS + '&titles=' + q('File:' + pg['pageimage']))['query']['pages']
     return [u for u in map(usable, pages) if u]
 
 def photos(trip, old):
