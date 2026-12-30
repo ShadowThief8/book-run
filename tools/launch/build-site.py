@@ -160,6 +160,11 @@ def routes(trip, pin, old):
         except Exception as e: note('route', key, 'failed:', e)
         note('route', key, by, 'real' if rec['real'] else 'fallback', rec.get('km'), 'km', len(rec.get('path', [])), 'pts')
         out[key] = rec
+    # Same tracks, other direction: borrow the shared stretch when only one of two train lookups worked.
+    a, b = out.get('njs>aqs'), out.get('aqs>hq')
+    if a and b and not a['real'] and b['real']:
+        P, N, Q = b['path'], pin['njs']['at'], pin['aqs']['at']; i = min(range(len(P)), key=lambda k: km(P[k], N))
+        if km(P[i], N) < 3 and i > 5: cut = [N] + P[:i + 1][::-1] + [Q]; a.update(real=True, path=cut, km=round(length(cut))); note('route njs>aqs taken from aqs>hq', a['km'], 'km')
     return out
 
 # ---------------------------------------------------------------- photos
@@ -180,10 +185,10 @@ def photos(trip, old):
             lang, title = t.split(':', 1)
             try:
                 if lang == 'search':
-                    text, must = title.split('|')
+                    text, must = title.split('|', 1)
                     j = getj('https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&generator=search&gsrnamespace=6&gsrlimit=30&prop=imageinfo&iiprop=size&gsrsearch=' + q(text))
                     ok = [x for x in sorted(j.get('query', {}).get('pages', []), key=lambda x: x.get('index', 99)) if re.search(must, x['title'], re.I) and re.search(r'\.jpe?g$', x['title'], re.I) and x['imageinfo'][0]['width'] >= 1200 and 1.2 < x['imageinfo'][0]['width'] / x['imageinfo'][0]['height'] < 2]
-                    note('photo', pid, 'search', text, [x['title'] for x in ok[:4]])
+                    note('SEARCH', pid, text, '| kept', [x['title'] for x in ok[:3]], '| all', [(x['title'][5:70], x['imageinfo'][0]['width'], x['imageinfo'][0]['height']) for x in j.get('query', {}).get('pages', [])[:9]])
                     if not ok: continue
                     name = ok[0]['title'].split(':', 1)[1]
                 time.sleep(.3)
