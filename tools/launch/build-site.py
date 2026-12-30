@@ -1,0 +1,199 @@
+#!/usr/bin/env python3
+"""Build the Flying Tigers trip site into site-dist/.
+
+Copies web/ and then adds what the browser should not have to look up:
+  * exact pins        (OpenStreetMap Nominatim, only if near the pin in trip.json)
+  * streets we drove  (OSRM on OpenStreetMap roads)
+  * tracks we rode    (Overpass, shortest path on high speed rail)
+  * place photos      (Wikimedia Commons lead images, with credit)
+Every lookup is optional: if one fails, the site still builds with the
+hand-placed pins and smooth lines from trip.json. Results from the last good
+deployment are reused when their inputs have not changed.
+"""
+import heapq, json, math, os, re, shutil, time, urllib.parse, urllib.request
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+WEB, OUT = os.path.join(ROOT, 'web'), os.path.join(ROOT, 'site-dist')
+LIVE = 'https://flying-tigers.book-run.pages.dev'
+UA = 'FlyingTigersTripMap/1.0 (https://github.com/ShadowThief8/book-run; static site build)'
+START, BUDGET = time.time(), 420
+OFFLINE = bool(os.environ.get('OFFLINE'))
+log = []
+
+def note(*a):
+    line = ' '.join(str(x) for x in a); log.append(line); print(line, flush=True)
+
+def get(url, timeout=25, data=None, tries=2):
+    if OFFLINE: raise RuntimeError('offline')
+    for k in range(tries):
+        if time.time() - START > BUDGET: raise RuntimeError('time budget used')
+        try:
+            rq = urllib.request.Request(url, data=data, headers={'User-Agent': UA})
+            with urllib.request.urlopen(rq, timeout=timeout) as r: return r.read()
+        except Exception as e:
+            if k == tries - 1: raise
+            time.sleep(1.5 * (k + 1))
+
+def getj(url, **k): return json.loads(get(url, **k).decode('utf-8'))
+def q(s): return urllib.parse.quote(s, safe='')
+
+def km(a, b):
+    p = math.pi / 180; dx = (b[0] - a[0]) * p * math.cos((a[1] + b[1]) / 2 * p); dy = (b[1] - a[1]) * p
+    return 6371 * math.hypot(dx, dy)
+
+def length(l): return sum(km(l[i], l[i + 1]) for i in range(len(l) - 1))
+
+def simplify(pts, tol_m):
+    """Douglas-Peucker in local metres, iterative."""
+    if len(pts) < 3: return pts
+    k = math.cos(pts[0][1] * math.pi / 180) * 111320
+    P = [(x * k, y * 110570) for x, y in pts]; keep = [False] * len(P); keep[0] = keep[-1] = True; st = [(0, len(P) - 1)]
+    while st:
+        a, b = st.pop(); (ax, ay), (bx, by) = P[a], P[b]; dx, dy = bx - ax, by - ay; L = dx * dx + dy * dy; m = 0; mi = -1
+        for i in range(a + 1, b):
+            px, py = P[i]; t = 0 if L == 0 else max(0, min(1, ((px - ax) * dx + (py - ay) * dy) / L))
+            d = math.hypot(px - ax - t * dx, py - ay - t * dy)
+            if d > m: m, mi = d, i
+        if m > tol_m: keep[mi] = True; st += [(a, mi), (mi, b)]
+    return [p for p, kk in zip(pts, keep) if kk]
+
+# ---------------------------------------------------------------- pins
+def pins(trip, old):
+    out = {}
+    for pid, p in trip['places'].items():
+        sig = json.dumps([p['at'], p.get('q'), p.get('r')], ensure_ascii=False)
+        prev = old.get('pins', {}).get(pid)
+        if prev and prev.get('sig') == sig: out[pid] = prev; continue
+        rec = {'sig': sig, 'at': p['at'], 'found': None}
+        for text in p.get('q', []):
+            try:
+                time.sleep(1.1)
+                hits = getj('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=cn&q=' + q(text))
+            except Exception as e: note('pin', pid, 'lookup failed:', e); continue
+            for h in hits:
+                c = [round(float(h['lon']), 6), round(float(h['lat']), 6)]
+                if km(c, p['at']) <= p['r']:
+                    rec.update(at=c, found=h.get('display_name', '')[:90], by=text); break
+            if rec['found']: break
+        note('pin', pid, rec['at'], '|', rec.get('by', '-'), '|', rec['found'])
+        out[pid] = rec
+    return out
+
+# ---------------------------------------------------------------- roads
+def road(a, b, foot):
+    base = 'https://routing.openstreetmap.de/routed-foot/route/v1/foot/' if foot else 'https://router.project-osrm.org/route/v1/driving/'
+    j = getj(f'{base}{a[0]},{a[1]};{b[0]},{b[1]}?overview=full&geometries=geojson&steps=false', timeout=40)
+    r = j['routes'][0]; return [[round(x, 5), round(y, 5)] for x, y in r['geometry']['coordinates']], r['distance'] / 1000
+
+# ---------------------------------------------------------------- rail
+def rail_ways(guide):
+    pts = ','.join(f'{y},{x}' for x, y in guide)
+    ql = f'[out:json][timeout:90];way["railway"="rail"]["service"!~"."](around:3500,{pts});out geom;'
+    for host in ('https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'):
+        try: return json.loads(get(host, timeout=100, data=('data=' + q(ql)).encode(), tries=1))['elements']
+        except Exception as e: note('overpass', host.split('/')[2], e)
+    return []
+
+def rail(guide):
+    ways = rail_ways(guide)
+    if not ways: return None
+    G = {}
+    for w in ways:
+        g = [(round(p['lon'], 6), round(p['lat'], 6)) for p in w.get('geometry', []) if p]
+        hs = w.get('tags', {}).get('highspeed') == 'yes'; f = 1 if hs else 2.4
+        for u, v in zip(g, g[1:]):
+            d = km(u, v) * f; G.setdefault(u, []).append((v, d)); G.setdefault(v, []).append((u, d))
+    ends = []
+    for e in (guide[0], guide[-1]):
+        near = sorted((km(n, e), n) for n in G)[:400]
+        if not near or near[0][0] > 2: return None
+        ends.append(near)
+    src, dst = ends; want = {n for d, n in dst if d < dst[0][0] + .35}
+    D = {}; prev = {}; hq = []
+    for d, n in src:
+        if d < src[0][0] + .35: D[n] = d; heapq.heappush(hq, (d, n))
+    end = None
+    while hq:
+        d, u = heapq.heappop(hq)
+        if d > D.get(u, 1e18): continue
+        if u in want: end = u; break
+        for v, w in G[u]:
+            if d + w < D.get(v, 1e18): D[v] = d + w; prev[v] = u; heapq.heappush(hq, (d + w, v))
+    if not end: return None
+    path = [end]
+    while path[-1] in prev: path.append(prev[path[-1]])
+    path = [[round(x, 5), round(y, 5)] for x, y in reversed(path)]
+    if length(path) > 1.35 * length(guide): return None
+    return path
+
+def routes(trip, pin, old):
+    out = {}; V = trip['visits']
+    for a, b in zip(V, V[1:]):
+        by = b.get('by'); key = f"{a['p']}>{b['p']}"
+        if by == 'flight' or key in out: continue
+        A, B = pin[a['p']]['at'], pin[b['p']]['at']; sig = json.dumps([A, B, by, 3])
+        prev = old.get('routes', {}).get(key)
+        if prev and prev.get('sig') == sig and prev.get('real'): out[key] = prev; continue
+        rec = {'sig': sig, 'real': False}
+        try:
+            if by == 'train':
+                g = [A] + trip['rail'][key][1:-1] + [B]; path = rail(g)
+                if path: rec.update(real=True, path=simplify(path, 12), km=round(length(path)))
+            else:
+                time.sleep(.6); path, d = road(A, B, by == 'walk')
+                straight = km(A, B)
+                if d < max(3 * straight, straight + 14): rec.update(real=True, path=simplify([A] + path + [B], 4), km=round(d, 1))
+                else: note('route', key, 'rejected detour', round(d, 1), 'vs', round(straight, 1))
+        except Exception as e: note('route', key, 'failed:', e)
+        note('route', key, by, 'real' if rec['real'] else 'fallback', rec.get('km'), 'km', len(rec.get('path', [])), 'pts')
+        out[key] = rec
+    return out
+
+# ---------------------------------------------------------------- photos
+def strip(h): return re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', '', h or '')).strip()
+
+def photos(trip, old):
+    out = {}; os.makedirs(os.path.join(OUT, 'img', 'places'), exist_ok=True)
+    for pid, p in trip['places'].items():
+        if not p.get('wiki'): continue
+        sig = json.dumps(p['wiki'], ensure_ascii=False); dst = os.path.join(OUT, 'img', 'places', pid + '.jpg')
+        prev = old.get('photos', {}).get(pid)
+        if prev and prev.get('sig') == sig:
+            try:
+                blob = get(f'{LIVE}/img/places/{pid}.jpg')
+                if blob[:2] == b'\xff\xd8': open(dst, 'wb').write(blob); out[pid] = prev; continue
+            except Exception as e: note('photo', pid, 'not reusable:', e)
+        for t in p['wiki']:
+            lang, title = t.split(':', 1)
+            try:
+                time.sleep(.3)
+                j = getj(f'https://{lang}.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&prop=pageimages&piprop=name&titles={q(title)}')
+                name = j['query']['pages'][0].get('pageimage')
+                if not name or not re.search(r'\.jpe?g$', name, re.I): note('photo', pid, t, 'no usable lead image', name); continue
+                j = getj('https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&prop=imageinfo&iiprop=url|extmetadata|size&iiurlwidth=1280&titles=' + q('File:' + name))
+                ii = j['query']['pages'][0].get('imageinfo')
+                if not ii: note('photo', pid, 'not on Commons', name); continue
+                ii = ii[0]; m = ii.get('extmetadata', {}); lic = strip(m.get('LicenseShortName', {}).get('value'))
+                if not re.search(r'CC|public domain|PD|GFDL|FAL', lic, re.I): note('photo', pid, 'licence unclear', lic); continue
+                blob = get(ii.get('thumburl') or ii['url'], timeout=40)
+                if blob[:2] != b'\xff\xd8' or len(blob) > 3_000_000: note('photo', pid, 'bad file', len(blob)); continue
+                open(dst, 'wb').write(blob)
+                out[pid] = {'sig': sig, 'file': name, 'by': strip(m.get('Artist', {}).get('value'))[:80] or 'Wikimedia Commons', 'licence': lic, 'page': ii.get('descriptionurl'), 'w': ii.get('thumbwidth') or ii['width'], 'h': ii.get('thumbheight') or ii['height']}
+                note('photo', pid, name, '|', out[pid]['by'], '|', lic); break
+            except Exception as e: note('photo', pid, t, 'failed:', e)
+    return out
+
+def main():
+    shutil.rmtree(OUT, ignore_errors=True); shutil.copytree(WEB, OUT)
+    trip = json.load(open(os.path.join(WEB, 'data', 'trip.json'), encoding='utf-8'))
+    try: old = getj(LIVE + '/data/built.json', timeout=12, tries=1)
+    except Exception as e: old = {}; note('no earlier build to reuse:', e)
+    b = {}
+    for name, fn in (('pins', lambda: pins(trip, old)), ('routes', lambda: routes(trip, b['pins'], old)), ('photos', lambda: photos(trip, old))):
+        try: b[name] = fn()
+        except Exception as e: note(name, 'step failed:', e); b[name] = {k: {'at': p['at']} for k, p in trip['places'].items()} if name == 'pins' else {}
+    json.dump(b, open(os.path.join(OUT, 'data', 'built.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+    open(os.path.join(OUT, 'data', 'build-log.txt'), 'w', encoding='utf-8').write('\n'.join(log) + f'\ntook {time.time() - START:.0f}s\n')
+    note('built site-dist in', round(time.time() - START), 's')
+
+if __name__ == '__main__': main()

@@ -1,0 +1,91 @@
+{
+ "updated": "2026-12-30",
+ "days": [
+  {"id":"d0","date":"2026-12-22","label":"Dec 22","long":"Tuesday, December 22","city":"Los Angeles","color":"#F6F1E4"},
+  {"id":"d1","date":"2026-12-24","label":"Dec 24","long":"Thursday, December 24","city":"Into China","color":"#58C7F3"},
+  {"id":"d2","date":"2026-12-25","label":"Dec 25","long":"Friday, December 25","city":"Zhouzhuang","color":"#FF6A55"},
+  {"id":"d3","date":"2026-12-26","label":"Dec 26","long":"Saturday, December 26","city":"Nanjing","color":"#FFC943"},
+  {"id":"d4","date":"2026-12-27","label":"Dec 27","long":"Sunday, December 27","city":"Nanjing","color":"#C7B3FF"},
+  {"id":"d5","date":"2026-12-28","label":"Dec 28","long":"Monday, December 28","city":"Nanjing","color":"#59DE9C"},
+  {"id":"d6","date":"2026-12-29","label":"Dec 29","long":"Tuesday, December 29","city":"Anqing","color":"#FF8CC6"},
+  {"id":"d7","date":"2026-12-30","label":"Dec 30","long":"Wednesday, December 30","city":"To Shanghai","color":"#FF9A3C"}
+ ],
+ "next": [
+  {"label":"Dec 31","city":"Shanghai"},
+  {"label":"Jan 1","city":"Home"}
+ ],
+ "cities": {
+  "la":{"en":"Los Angeles","zh":"洛杉矶"},
+  "hz":{"en":"Hangzhou","zh":"杭州"},
+  "cd":{"en":"Chengdu","zh":"成都"},
+  "sh":{"en":"Shanghai","zh":"上海"},
+  "zz":{"en":"Zhouzhuang","zh":"周庄"},
+  "nj":{"en":"Nanjing","zh":"南京"},
+  "aq":{"en":"Anqing","zh":"安庆"}
+ },
+ "places": {
+  "lax":{"city":"la","name":"Los Angeles International","zh":"洛杉矶国际机场","at":[-118.4080,33.9425],"zoom":13,"wiki":["en:Los Angeles International Airport"]},
+  "hgh":{"city":"hz","name":"Hangzhou Xiaoshan Airport","zh":"杭州萧山国际机场","at":[120.4320,30.2360],"zoom":13.2,"wiki":["en:Hangzhou Xiaoshan International Airport"]},
+  "tfu":{"city":"cd","name":"Chengdu Tianfu Airport","zh":"成都天府国际机场","at":[104.4414,30.3125],"zoom":13,"wiki":["en:Chengdu Tianfu International Airport"]},
+  "pvg":{"city":"sh","name":"Shanghai Pudong Airport","zh":"上海浦东国际机场","at":[121.8052,31.1500],"zoom":13.2,"wiki":["en:Shanghai Pudong International Airport"]},
+  "zzhotel":{"city":"zz","name":"Zhouzhuang Water Charm Hotel","zh":"周庄水之韵酒店","at":[120.8420,31.1205],"zoom":15.2,"q":["周庄水之韵酒店","大桥路 周庄镇 昆山市"],"r":4},
+  "zz":{"city":"zz","name":"Zhouzhuang Ancient Town","zh":"周庄古镇","at":[120.8490,31.1160],"zoom":16,"q":["周庄古镇","周庄 昆山市"],"r":3,"wiki":["en:Zhouzhuang","zh:周庄镇"]},
+  "njhotel":{"city":"nj","name":"Novotel Nanjing East Suning","zh":"南京玄武苏宁诺富特酒店","at":[118.8785,32.0826],"zoom":15,"q":["苏宁诺富特酒店 南京","苏宁大道9号 南京"],"r":3},
+  "avi":{"city":"nj","name":"Aviation Martyrs Memorial Hall","zh":"南京抗日航空烈士纪念馆","at":[118.8370,32.0795],"zoom":15.6,"q":["南京抗日航空烈士纪念馆","抗日航空烈士公墓 南京"],"r":3,"wiki":["zh:南京抗日航空烈士公墓","zh:南京抗日航空烈士纪念馆"]},
+  "zoo":{"city":"nj","name":"Hongshan Forest Zoo","zh":"红山森林动物园","at":[118.7996,32.0917],"zoom":15.2,"q":["红山森林动物园"],"r":3,"wiki":["zh:南京市红山森林动物园","en:Hongshan Forest Zoo"]},
+  "mem":{"city":"nj","name":"Nanjing Massacre Memorial Hall","zh":"侵华日军南京大屠杀遇难同胞纪念馆","at":[118.7400,32.0356],"zoom":15.8,"q":["侵华日军南京大屠杀遇难同胞纪念馆"],"r":2,"wiki":["en:Nanjing Massacre Memorial Hall"]},
+  "wallm":{"city":"nj","name":"Nanjing City Wall Museum","zh":"南京城墙博物馆","at":[118.7812,32.0136],"zoom":16.4,"q":["南京城墙博物馆"],"r":1.5,"wiki":["zh:南京城墙博物馆","en:City Wall of Nanjing"]},
+  "lmd":{"city":"nj","name":"Laomendong Old Town","zh":"老门东","at":[118.7836,32.0163],"zoom":16.4,"q":["老门东 南京"],"r":1.5,"wiki":["zh:老门东","en:Laomendong"]},
+  "zhm":{"city":"nj","name":"Zhonghua Gate","zh":"中华门","at":[118.7766,32.0143],"zoom":16.4,"q":["中华门城堡 南京","中华门瓮城"],"r":1.2,"wiki":["en:Gate of China, Nanjing","en:Zhonghua Gate"]},
+  "njmu":{"city":"nj","name":"Nanjing Medical University","zh":"南京医科大学五台校区","at":[118.7643,32.0452],"zoom":15.8,"q":["南京医科大学五台校区"],"r":1.5,"wiki":["en:Nanjing Medical University","zh:南京医科大学"]},
+  "jl":{"city":"nj","name":"Jinling High School","zh":"金陵中学江心洲校区","at":[118.6937,32.0277],"zoom":15.4,"approx":true,"q":["金陵中学江心洲校区","金陵中学 江心洲"],"r":4,"wiki":["en:Nanjing Jinling High School","zh:南京市金陵中学"]},
+  "njs":{"city":"nj","name":"Nanjing South Station","zh":"南京南站","at":[118.7920,31.9697],"zoom":14.8,"q":["南京南站"],"r":2,"wiki":["en:Nanjing South railway station"]},
+  "aqs":{"city":"aq","name":"Anqing Station","zh":"安庆站","at":[117.0503,30.5510],"zoom":14.8,"q":["安庆站 安庆市","安庆火车站"],"r":4,"wiki":["en:Anqing railway station","zh:安庆站"]},
+  "aqh":{"city":"aq","name":"Anqing Greenland QUBE Hotel","zh":"安庆绿地铂骊酒店","at":[117.1000,30.5250],"zoom":15,"approx":true,"q":["安庆绿地铂骊酒店","绿地迎江世纪城 安庆","顺安路 迎江区 安庆市"],"r":5},
+  "gym":{"city":"aq","name":"Jiumu Gymnasium","zh":"","at":[117.0800,30.5360],"zoom":14.6,"approx":true,"q":[],"r":0},
+  "zhg":{"city":"aq","name":"Zhanghu Flying Tigers Memorial Hall","zh":"望江漳湖飞虎队纪念馆","at":[116.8600,30.2400],"zoom":14.2,"approx":true,"q":["漳湖飞虎队纪念馆","漳湖镇回民村 望江县","漳湖镇 望江县"],"r":25},
+  "hq":{"city":"sh","name":"Shanghai Hongqiao Station","zh":"上海虹桥站","at":[121.3168,31.1941],"zoom":14.8,"q":["上海虹桥站"],"r":2,"wiki":["en:Shanghai Hongqiao railway station"]},
+  "pd":{"city":"sh","name":"Pudong, Shanghai","zh":"上海浦东","at":[121.5050,31.2370],"zoom":14,"approx":true,"wiki":["en:Lujiazui","en:Pudong"]}
+ },
+ "visits": [
+  {"p":"lax","day":"d0","title":"Wheels up","text":"Our team leaves Los Angeles for Hangzhou. China is a day ahead.","dwell":1.7},
+  {"p":"hgh","day":"d1","by":"flight","title":"First stop in China","text":"Touchdown in Hangzhou before sunrise on December 24.","dwell":1.3},
+  {"p":"tfu","day":"d1","by":"flight","title":"Layover in Chengdu","text":"A morning on the ground, then one more flight east.","dwell":1.3},
+  {"p":"pvg","day":"d1","by":"flight","title":"The whole camp meets","text":"Every team lands at Pudong and boards the coaches for Suzhou.","dwell":1.5},
+  {"p":"zzhotel","day":"d1","by":"coach","title":"First night in Zhouzhuang","text":"Bags down in the water town after more than a day of travel.","dwell":1.0,"night":true},
+  {"p":"zz","day":"d2","by":"coach","title":"Zhouzhuang Ancient Town","text":"Group photo at the archway, handmade lacquer fans and a Suzhou Pingtan performance.","dwell":2.4},
+  {"p":"njhotel","day":"d2","by":"coach","title":"Coach to Nanjing","text":"Across Jiangsu to our base for the next four nights.","dwell":1.0,"night":true},
+  {"p":"avi","day":"d3","by":"coach","title":"Aviation Martyrs Memorial Hall","text":"The memorial to the airmen who fought here, American Flying Tigers among them.","dwell":2.4},
+  {"p":"zoo","day":"d3","by":"coach","title":"Hongshan Forest Zoo","text":"An afternoon with the animals in the hills north of the old city.","dwell":2.1},
+  {"p":"njhotel","day":"d3","by":"coach","title":"Back to the hotel","text":"Second night in Nanjing.","dwell":0.8,"night":true},
+  {"p":"mem","day":"d4","by":"coach","title":"Nanjing Massacre Memorial Hall","text":"A morning of remembrance. We laid chrysanthemums and wrote messages of peace.","dwell":2.8},
+  {"p":"wallm","day":"d4","by":"coach","title":"Nanjing City Wall Museum","text":"The story of the wall that still rings the old city.","dwell":1.7},
+  {"p":"lmd","day":"d4","by":"walk","title":"Laomendong Old Town","text":"Lanes, snacks and shopfronts just inside the wall.","dwell":1.8},
+  {"p":"zhm","day":"d4","by":"walk","title":"Zhonghua Gate","text":"The great southern gate of the city wall.","dwell":2.0},
+  {"p":"njhotel","day":"d4","by":"coach","title":"Back to the hotel","text":"Third night in Nanjing.","dwell":0.8,"night":true},
+  {"p":"njmu","day":"d5","by":"coach","title":"Nanjing Medical University","text":"Virtual dental surgery, then herbal sachets made by hand.","dwell":2.3},
+  {"p":"jl","day":"d5","by":"coach","title":"Jinling High School","text":"Dance, a flute solo, PE class together and a gift swap with new friends.","dwell":2.3},
+  {"p":"njhotel","day":"d5","by":"coach","title":"Last night in Nanjing","text":"Pack the bags. Early train tomorrow.","dwell":0.8,"night":true},
+  {"p":"njs","day":"d6","by":"coach","title":"Nanjing South Station","text":"Everyone in car 3 for the 9:18 train.","dwell":1.1},
+  {"p":"aqs","day":"d6","by":"train","train":"K5515","title":"Hello, Anqing","text":"Up the Yangtze to Anhui province in an hour and 44 minutes.","dwell":1.2},
+  {"p":"aqh","day":"d6","by":"coach","title":"Lunch by the river","text":"Checking in at the Greenland QUBE Hotel.","dwell":1.0},
+  {"p":"gym","day":"d6","by":"coach","title":"Basketball friendly","text":"Flying Tigers Friendship Schools take the court at Jiumu Gymnasium.","dwell":2.1},
+  {"p":"aqh","day":"d6","by":"coach","title":"Welcome dinner","text":"Songs, flutes, gymnastics and Auld Lang Syne in the banquet hall.","dwell":1.5,"night":true},
+  {"p":"zhg","day":"d7","by":"coach","title":"Zhanghu Flying Tigers Memorial Hall","text":"Built around the wreck of a Flying Tigers B-25 that local fishermen pulled from the water.","dwell":2.6},
+  {"p":"aqh","day":"d7","by":"coach","title":"One last lunch in Anqing","text":"Bags collected, then straight to the station.","dwell":0.9},
+  {"p":"aqs","day":"d7","by":"coach","title":"Anqing Station","text":"The 1:57 to Shanghai.","dwell":1.0},
+  {"p":"hq","day":"d7","by":"train","train":"T7146","title":"Shanghai Hongqiao","text":"Three hours and 49 minutes down the line.","dwell":1.2},
+  {"p":"pd","day":"d7","by":"coach","title":"Pudong, Shanghai","text":"Back in the city where the camp began.","dwell":2.0}
+ ],
+ "rail": {
+  "njs>aqs":[[118.7920,31.9697],[118.6400,31.7900],[118.5250,31.6800],[118.5100,31.5400],[118.3950,31.3650],[118.2000,31.1900],[117.9900,31.0300],[117.8300,30.9100],[117.6300,30.7600],[117.4800,30.6700],[117.2900,30.6050],[117.1500,30.5850],[117.0503,30.5510]],
+  "aqs>hq":[[117.0503,30.5510],[117.1500,30.5850],[117.2900,30.6050],[117.4800,30.6700],[117.6300,30.7600],[117.8300,30.9100],[117.9900,31.0300],[118.2000,31.1900],[118.3950,31.3650],[118.5100,31.5400],[118.5250,31.6800],[118.6400,31.7900],[118.7920,31.9697],[118.9500,31.9900],[119.1700,32.0500],[119.4200,32.1200],[119.6000,32.0400],[119.8900,31.8800],[120.1200,31.7300],[120.4400,31.6000],[120.6400,31.4250],[120.8700,31.3950],[121.0500,31.3400],[121.2000,31.2700],[121.3168,31.1941]]
+ },
+ "via": {
+  "pvg>zzhotel":[[121.62,31.03],[121.30,31.04],[121.02,31.10]],
+  "zz>njhotel":[[120.62,31.18],[120.30,31.55],[119.95,31.75],[119.45,31.98],[119.05,32.05]],
+  "aqh>zhg":[[117.03,30.50],[116.95,30.40]],
+  "zhg>aqh":[[116.95,30.40],[117.03,30.50]],
+  "hq>pd":[[121.40,31.21],[121.46,31.225]]
+ }
+}
