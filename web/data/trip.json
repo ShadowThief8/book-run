@@ -38,7 +38,7 @@
   "lmd":{"city":"nj","name":"Laomendong Old Town","zh":"老门东","at":[118.7836,32.0163],"zoom":16.4,"q":["老门东 南京"],"r":1.5,"wiki":["search:Nanjing Mendong|Lao ?men ?dong|老门东", "search:Nanjing Laomendong|Lao ?men ?dong|老门东"]},
   "zhm":{"city":"nj","name":"Zhonghua Gate","zh":"中华门","at":[118.7766,32.0143],"zoom":16.4,"q":["中华门城堡 南京","中华门瓮城"],"r":1.2,"wiki":["en:Gate of China, Nanjing", "search:Zhonghua Gate Nanjing|^(?!.*(station|metro|站)).*(Zhonghua ?Gate|Zhonghua ?men|Gate of China|中华门)"]},
   "njmu":{"city":"nj","name":"Nanjing Medical University","zh":"南京医科大学五台校区","at":[118.7643,32.0452],"zoom":15.8,"q":["南京医科大学五台校区"],"r":1.5},
-  "jl":{"city":"nj","name":"Jinling High School","zh":"金陵中学江心洲校区","at":[118.6937,32.0277],"zoom":15.4,"approx":true,"q":["金陵中学江心洲校区","金陵中学 江心洲"],"r":4,"wiki":["search:金陵中学江心洲校区|江心洲校区"]},
+  "jl":{"city":"nj","name":"Jinling High School","zh":"金陵中学江心洲校区","at":[118.6937,32.0277],"zoom":15.4,"approx":true,"q":["金陵中学江心洲校区","金陵中学 江心洲"],"r":4,"wiki":["search:金陵中学江心洲校区|江心洲校区","search:金陵中学|江心洲校区"]},
   "njs":{"city":"nj","name":"Nanjing South Station","zh":"南京南站","at":[118.7920,31.9697],"zoom":14.8,"q":["南京南站"],"r":2,"wiki":["en:Nanjing South railway station", "search:Nanjing South railway station|Nanjing ?(South|nan)|南京南站"]},
   "aqs":{"city":"aq","name":"Anqing Station","zh":"安庆站","at":[117.0503,30.5510],"zoom":14.8,"q":["安庆站 安庆市","安庆火车站"],"r":4,"wiki":["en:Anqing railway station", "search:Anqing Railway Station|Anqing.*(Railway|Train)|安庆站"]},
   "aqh":{"city":"aq","name":"Anqing Greenland QUBE Hotel","zh":"安庆绿地铂骊酒店","at":[117.1000,30.5250],"zoom":15,"approx":true,"q":["安庆绿地铂骊酒店","绿地迎江世纪城 安庆","顺安路 迎江区 安庆市"],"r":5},

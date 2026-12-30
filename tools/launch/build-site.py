@@ -171,13 +171,13 @@ def routes(trip, pin, old):
 def strip(h): return re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', '', h or '')).strip()
 
 # Never show these next to a place, whatever the search returns.
-BLOCK = r"\b(map|plan|logo|icon|sign|signage|ticket|timetable|diagram|menu|toilet|restroom|skeletons?|remains|bones?|corpses?|victims?|bodies|execution|killing|beheading|19[0-4]\d)\b|地图|标志|遗骨|遗骸|遇难者|示意图"
+BLOCK = r"\b(map|plan|logo|icon|sign|signage|ticket|timetable|diagram|menu|toilet|restroom|skeletons?|remains|bones?|corpses?|victims?|bodies|execution|killing|beheading|19[0-4]\d)\b|parking|停车场|metro|subway|地铁|地图|标志|遗骨|遗骸|遇难者|示意图"
 FIELDS = 'prop=imageinfo&iiprop=url|extmetadata|size&iiurlwidth=1280'
 COMMONS = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&'
 
 def usable(pg):
     ii = (pg.get('imageinfo') or [None])[0]; name = pg['title'].split(':', 1)[1]
-    if not ii or not re.search(r'\.jpe?g$', name, re.I) or ii['width'] < 1000 or not .95 < ii['width'] / ii['height'] < 2.3: return None
+    if not ii or not re.search(r'\.jpe?g$', name, re.I) or ii['width'] < 1000 or not .6 < ii['width'] / ii['height'] < 2.6: return None
     m = ii.get('extmetadata', {}); lic = strip(m.get('LicenseShortName', {}).get('value'))
     if not re.search(r'CC|public domain|PD|GFDL|FAL', lic, re.I): return None
     return {'file': name, 'by': (strip(m.get('Artist', {}).get('value')) or 'Wikimedia Commons')[:80], 'licence': lic, 'page': ii.get('descriptionurl'), 'big': ii.get('thumburl') or ii['url']}
@@ -187,8 +187,13 @@ def candidates(spec):
     lang, rest = spec.split(':', 1); time.sleep(.4)
     if lang == 'search':
         text, must = rest.split('|', 1)
-        pages = getj(COMMONS + 'generator=search&gsrnamespace=6&gsrlimit=40&' + FIELDS + '&gsrsearch=' + q(text)).get('query', {}).get('pages', [])
-        pages = [x for x in sorted(pages, key=lambda x: x.get('index', 99)) if re.search(must, x['title'], re.I) and not re.search(BLOCK, x['title'], re.I)]
+        # Titles first, details second and in small batches: a combined query silently leaves details out.
+        hits = [h['title'] for h in getj(COMMONS + 'list=search&srnamespace=6&srlimit=50&srsearch=' + q(text)).get('query', {}).get('search', [])]
+        keep = [h for h in hits if re.search(must, h, re.I) and not re.search(BLOCK, h, re.I) and re.search(r'\.jpe?g$', h, re.I)][:14]
+        note('SEARCH', text, '|', len(hits), 'hits,', len(keep), 'match'); found = {}
+        for k in range(0, len(keep), 7):
+            time.sleep(.3); j = getj(COMMONS + FIELDS + '&titles=' + q('|'.join(keep[k:k + 7])))['query']; found.update({x['title']: x for x in j['pages']})
+        pages = [found[h] for h in keep if h in found]
     else:
         pg = getj(f'https://{lang}.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&prop=pageimages&piprop=name&titles={q(rest)}')['query']['pages'][0]
         if not pg.get('pageimage'): return []
@@ -199,7 +204,7 @@ def photos(trip, old):
     out = {}; folder = os.path.join(OUT, 'img', 'places'); os.makedirs(folder, exist_ok=True)
     for pid, p in trip['places'].items():
         if not p.get('wiki'): continue
-        most = p.get('most', 4); sig = json.dumps([p['wiki'], most, 2], ensure_ascii=False); prev = old.get('photos', {}).get(pid)
+        most = p.get('most', 4); sig = json.dumps([p['wiki'], most, 3], ensure_ascii=False); prev = old.get('photos', {}).get(pid)
         if prev and prev.get('sig') == sig and prev.get('items'):
             try:
                 for it in prev['items']:
