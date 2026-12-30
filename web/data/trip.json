@@ -35,7 +35,7 @@
   "zoo":{"city":"nj","name":"Hongshan Forest Zoo","zh":"红山森林动物园","at":[118.7996,32.0917],"zoom":15.2,"q":["红山森林动物园"],"r":3,"wiki":["search:Nanjing zoo|(Nanjing|Hongshan|南京|红山).*(zoo|动物园)|(zoo|动物园).*(Nanjing|Hongshan|南京|红山)","search:Hongshan zoo|Hongshan","search:红山动物园|红山"]},
   "mem":{"city":"nj","name":"Nanjing Massacre Memorial Hall","zh":"侵华日军南京大屠杀遇难同胞纪念馆","at":[118.7400,32.0356],"zoom":15.8,"q":["侵华日军南京大屠杀遇难同胞纪念馆"],"r":2,"wiki":["en:Nanjing Massacre Memorial Hall"]},
   "wallm":{"city":"nj","name":"Nanjing City Wall Museum","zh":"南京城墙博物馆","at":[118.7812,32.0136],"zoom":16.4,"q":["南京城墙博物馆"],"r":1.5,"wiki":["zh:南京城墙博物馆","en:City Wall of Nanjing"]},
-  "lmd":{"city":"nj","name":"Laomendong Old Town","zh":"老门东","at":[118.7836,32.0163],"zoom":16.4,"q":["老门东 南京"],"r":1.5,"wiki":["search:Laomendong|Lao ?men ?dong|门东","search:老门东|门东","search:Nanjing Mendong|men ?dong|门东"]},
+  "lmd":{"city":"nj","name":"Laomendong Old Town","zh":"老门东","at":[118.7836,32.0163],"zoom":16.4,"q":["老门东 南京"],"r":1.5,"wiki":["search:Nanjing Mendong|Lao ?men ?dong|老门东","search:Nanjing Laomendong|Lao ?men ?dong|老门东"]},
   "zhm":{"city":"nj","name":"Zhonghua Gate","zh":"中华门","at":[118.7766,32.0143],"zoom":16.4,"q":["中华门城堡 南京","中华门瓮城"],"r":1.2,"wiki":["en:Gate of China, Nanjing","en:Zhonghua Gate"]},
   "njmu":{"city":"nj","name":"Nanjing Medical University","zh":"南京医科大学五台校区","at":[118.7643,32.0452],"zoom":15.8,"q":["南京医科大学五台校区"],"r":1.5,"wiki":["search:Nanjing Medical University Wutai|Wutai|五台|Hanzhong","search:南京医科大学 五台|五台"]},
   "jl":{"city":"nj","name":"Jinling High School","zh":"金陵中学江心洲校区","at":[118.6937,32.0277],"zoom":15.4,"approx":true,"q":["金陵中学江心洲校区","金陵中学 江心洲"],"r":4,"wiki":["search:Jinling High School|Jinling (High|Middle)|金陵中学","search:金陵中学|金陵中学"]},

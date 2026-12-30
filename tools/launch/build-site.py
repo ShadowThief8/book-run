@@ -187,7 +187,7 @@ def photos(trip, old):
                 if lang == 'search':
                     text, must = title.split('|', 1)
                     j = getj('https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&generator=search&gsrnamespace=6&gsrlimit=30&prop=imageinfo&iiprop=size&gsrsearch=' + q(text))
-                    ok = [x for x in sorted(j.get('query', {}).get('pages', []), key=lambda x: x.get('index', 99)) if re.search(must, x['title'], re.I) and re.search(r'\.jpe?g$', x['title'], re.I) and x['imageinfo'][0]['width'] >= 1200 and 1.2 < x['imageinfo'][0]['width'] / x['imageinfo'][0]['height'] < 2]
+                    ok = [x for x in sorted(j.get('query', {}).get('pages', []), key=lambda x: x.get('index', 99)) if re.search(must, x['title'], re.I) and re.search(r'\.jpe?g$', x['title'], re.I) and x['imageinfo'][0]['width'] >= 1200 and .7 < x['imageinfo'][0]['width'] / x['imageinfo'][0]['height'] < 2.2]
                     note('SEARCH', pid, text, '| kept', [x['title'] for x in ok[:3]], '| all', [(x['title'][5:70], x['imageinfo'][0]['width'], x['imageinfo'][0]['height']) for x in j.get('query', {}).get('pages', [])[:9]])
                     if not ok: continue
                     name = ok[0]['title'].split(':', 1)[1]
