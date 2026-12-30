@@ -171,7 +171,7 @@ def routes(trip, pin, old):
 def strip(h): return re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', '', h or '')).strip()
 
 # Never show these next to a place, whatever the search returns.
-BLOCK = r"\b(map|plan|logo|icon|sign|signage|ticket|timetable|diagram|menu|toilet|restroom|skeletons?|remains|bones?|corpses?|victims?|bodies|execution|killing|beheading|19[0-4]\d)\b|parking|停车场|metro|subway|地铁|地图|标志|遗骨|遗骸|遇难者|示意图"
+BLOCK = r"\b(ambassador|president|minister|secretary|senator|governor|mayor|burns|delegation|ceremony|man|woman|men|women|people|person|girl|boy|children|student|students|portrait|selfie|staff|east zhonghua|sandbox|map|plan|logo|icon|sign|signage|ticket|timetable|diagram|menu|toilet|restroom|skeletons?|remains|bones?|corpses?|victims?|bodies|execution|killing|beheading|19[0-4]\d)\b|parking|停车场|大使|总统|部长|合影|东门|人物|metro|subway|地铁|地图|标志|遗骨|遗骸|遇难者|示意图"
 FIELDS = 'prop=imageinfo&iiprop=url|extmetadata|size&iiurlwidth=1280'
 COMMONS = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&'
 
@@ -213,7 +213,7 @@ def photos(trip, old):
     out = {}; folder = os.path.join(OUT, 'img', 'places'); os.makedirs(folder, exist_ok=True)
     for pid, p in trip['places'].items():
         if not p.get('wiki'): continue
-        most = p.get('most', 4); sig = json.dumps([p['wiki'], most, 3], ensure_ascii=False); prev = old.get('photos', {}).get(pid)
+        most = p.get('most', 4); sig = json.dumps([p['wiki'], most, 5], ensure_ascii=False); prev = old.get('photos', {}).get(pid)
         if prev and prev.get('sig') == sig and prev.get('items'):
             try:
                 for it in prev['items']:
