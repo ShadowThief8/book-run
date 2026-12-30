@@ -187,7 +187,7 @@ def photos(trip, old):
                     if not ok: continue
                     name = ok[0]['title'].split(':', 1)[1]
                 time.sleep(.3)
-                else: j = getj(f'https://{lang}.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&prop=pageimages&piprop=name&titles={q(title)}')
+                if lang != 'search': j = getj(f'https://{lang}.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&prop=pageimages&piprop=name&titles={q(title)}')
                 if lang != 'search': name = j['query']['pages'][0].get('pageimage')
                 if not name or not re.search(r'\.jpe?g$', name, re.I): note('photo', pid, t, 'no usable lead image', name); continue
                 j = getj('https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&prop=imageinfo&iiprop=url|extmetadata|size&iiurlwidth=1280&titles=' + q('File:' + name))
