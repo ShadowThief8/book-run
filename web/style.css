@@ -58,6 +58,7 @@ h1,h2,p,figure{margin:0}
 .intro #press,.whole #press{opacity:1;visibility:visible}
 .intro #press{top:calc(var(--st) + 14px)}
 .mark{display:grid;place-items:center;width:46px;height:46px;border-radius:12px;background:var(--m,var(--red));color:#fff;font:900 17px/1 SerifSC,Archivo,serif;font-style:normal;flex:none;transition:background .5s}
+#press .mark,.list .mark{overflow:hidden}.mark img{width:100%;height:100%;object-fit:cover;display:block}
 #press b{display:block;font-size:11px;line-height:1.15;font-weight:650}
 #press small{display:none}
 

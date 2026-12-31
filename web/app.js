@@ -2,10 +2,18 @@ import * as maplibregl from './vendor/maplibre-gl.mjs';
 import { buildTrack, clamp, mix, ease, mx, my, lngOf, latOf, wrap } from './track.js';
 import { Tiles, cover, MAXZ } from './tiles.js';
 
+// Settings for running this player inside another site. See HANDOFF.md.
+const SETTINGS = {
+  photos: 'data/photos.json',                                              // group photos: a file or a same-site endpoint
+  album: 'https://flying-tigers-atlas-26k.axialnacre8.chatgpt.site/'       // where "Group album" goes; the private code after # is added in the browser
+};
+// Links in: ?day=2026-12-26  ?stop=zoo  ?city=nj  ?view=trip, plus play=0 to arrive paused and back=/path for a way out.
+const ask = new URLSearchParams(location.search), back = /^\/(?![\/\\])/.test(ask.get('back') || '') ? ask.get('back') : '';
+
 const $ = s => document.querySelector(s), body = document.body;
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const json = f => fetch(f).then(r => r.ok ? r.json() : Promise.reject(r.status));
-const [trip, news, photos, built] = await Promise.all([json('data/trip.json'), json('data/news.json'), json('data/photos.json').catch(() => []), json('data/built.json').catch(() => ({}))]);
+const [trip, news, photos, built] = await Promise.all([json('data/trip.json'), json('data/news.json'), json(SETTINGS.photos).catch(() => []), json('data/built.json').catch(() => ({}))]);
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const T = buildTrack(trip, built), dayOf = i => trip.days[i];
 const miles = km => { const m = km * .621371; return (m < 10 ? Math.max(.1, Math.round(m * 10) / 10) : Math.round(m)).toLocaleString('en-US') + ' mi'; };
@@ -375,7 +383,8 @@ function hud(now) {
 $('#play1').addEventListener('click', () => go(0));
 $('#look').addEventListener('click', () => overview());
 $('#bAll').addEventListener('click', () => overview());
-$('#home').addEventListener('click', () => { setPlay(false); token++; flying = null; map.stop(); mode = 'intro'; t = 0; closeCard(); body.className = 'intro'; big.style.opacity = 0; if (document.fullscreenElement) document.exitFullscreen(); });
+if (back) { $('#home strong').textContent = 'Back'; $('#home').setAttribute('aria-label', 'Back to the site'); }
+$('#home').addEventListener('click', () => { if (back) { location.href = back + location.hash; return; } setPlay(false); token++; flying = null; map.stop(); mode = 'intro'; t = 0; closeCard(); body.className = 'intro'; big.style.opacity = 0; if (document.fullscreenElement) document.exitFullscreen(); });
 $('#bPlay').addEventListener('click', toggle);
 $('#bPrev').addEventListener('click', () => step(-1));
 $('#bNext').addEventListener('click', () => step(1));
@@ -400,17 +409,19 @@ document.addEventListener('visibilitychange', () => { last = performance.now(); 
 // ------------------------------------------------------------------ sheets
 document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
 const press = $('#press'); let pi = 0;
-const showPress = () => { const n = news[pi++ % news.length]; press.style.setProperty('--m', n.c); press.querySelector('.mark').textContent = n.mark; press.querySelector('small').textContent = `${n.outlet}: ${n.title}`; };
+// A news item shows its own thumbnail when news.json gives one, otherwise the outlet's initials.
+const face = (m, n) => { m.textContent = n.mark; if (n.thumb) { const i = el('img'); i.alt = ''; i.addEventListener('load', () => m.replaceChildren(i)); i.src = n.thumb; } };
+const showPress = () => { const n = news[pi++ % news.length]; press.style.setProperty('--m', n.c); face(press.querySelector('.mark'), n); press.querySelector('small').textContent = `${n.outlet}: ${n.title}`; };
 showPress(); setInterval(showPress, 5200);
 press.querySelector('b').textContent = `In the news`; press.setAttribute('aria-label', `In the news: ${news.length} stories about this trip`);
 for (const n of news) {
-  const a = el('a'), m = el('i', 'mark', n.mark), w = el('div'); a.href = n.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; m.style.setProperty('--m', n.c);
+  const a = el('a'), m = el('i', 'mark', n.mark), w = el('div'); a.href = n.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; m.style.setProperty('--m', n.c); face(m, n);
   w.append(el('b', '', n.title)); if (n.orig) { const q = el('q', '', n.orig); q.lang = 'zh-Hans'; w.append(q); } w.append(el('small', '', `${n.outlet} (${n.by}). ${n.type}, ${n.date}`)); a.append(m, w); $('#dNews .list').append(a);
 }
 for (const b of [press, $('#bNews')]) b.addEventListener('click', () => { setPlay(false); $('#dNews').showModal(); });
 // The group key travels only in the link people were sent. It is never stored in this site.
 const key = /^#[a-f0-9]{32,64}$/.test(location.hash) ? location.hash : '';
-if (key) document.querySelectorAll('.album').forEach(a => { a.href = 'https://flying-tigers-atlas-26k.axialnacre8.chatgpt.site/' + key; a.hidden = false; });
+if (key) document.querySelectorAll('.album').forEach(a => { a.href = SETTINGS.album + key; a.hidden = false; });
 const view = $('#view'), reel = view.querySelector('.reel'); let at = -1;
 function openShot(i) {
   setPlay(false); if (!reel.children.length) shots.forEach(q => { const f = el('figure'), m = el('img'); m.alt = q.cap; f.append(m); reel.append(f); q.big = m; });
@@ -439,6 +450,10 @@ $('#lede').textContent = `68 students and teachers. ${T.stops.length} stops so f
 
 // ------------------------------------------------------------------ go
 addEventListener('resize', fit); addEventListener('orientationchange', fit); fit(); intro();
-map.once('load', () => { t = 0; lookahead(); setTimeout(loadStrip, 900); });
+map.once('load', () => { t = 0; lookahead(); setTimeout(loadStrip, 900); arrive(); });
+function arrive() {
+  const d = T.days.find(d => d.date === ask.get('day')), v = T.stops.filter(q => q.p === ask.get('stop')), s = v.find(q => !q.night) || v[0], c = ask.get('city'), run = ask.get('play') !== '0';
+  if (s) go(s.t0 + .05, run); else if (d) go(d.t0, run); else if (c && Object.hasOwn(trip.cities, c) && T.stops.some(q => q.place.city === c)) visitCity(c); else if (ask.get('view') === 'trip') overview(); else if (ask.get('play') === '1') go(0);
+}
 requestAnimationFrame(frame);
 window.__trip = { T, tiles, map, go, get t() { return t; }, set t(v) { t = v; }, get mode() { return mode; }, setPlay, overview, visitCity, visitPlace, state: () => S };
