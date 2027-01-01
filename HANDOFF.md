@@ -26,7 +26,7 @@ If those downloads are not possible, run `python3 tools/launch/build-site.py` wi
 Add `play=0` to arrive paused, and `back=/` (any path on the same site) to turn the title into a Back button. Keep the private `#code` at the end of every link so it survives going there and back. It must never be written into the code.
 
 City ids: `la hz cd sh zz nj aq`. Stop ids:
-`lax` Los Angeles, `hgh` Hangzhou airport, `tfu` Chengdu airport, `pvg` Pudong airport, `zzhotel` Zhouzhuang hotel, `zz` Zhouzhuang Ancient Town, `njhotel` Nanjing hotel, `avi` Aviation Martyrs Memorial Hall, `zoo` Hongshan Forest Zoo, `mem` Nanjing Massacre Memorial Hall, `wallm` City Wall Museum, `lmd` Laomendong, `zhm` Zhonghua Gate, `njmu` Nanjing Medical University, `jl` Jinling High School, `njs` Nanjing South Station, `aqs` Anqing Station, `aqh` Anqing hotel, `gym` Jiumu Gymnasium, `zhg` Zhanghu Flying Tigers Memorial Hall (Wangjiang), `hq` Hongqiao Station, `pd` Pudong.
+`lax` Los Angeles, `hgh` Hangzhou airport, `tfu` Chengdu airport, `pvg` Pudong airport, `zzhotel` Zhouzhuang hotel, `zz` Zhouzhuang Ancient Town, `njhotel` Nanjing hotel, `avi` Aviation Martyrs Memorial Hall, `zoo` Hongshan Forest Zoo, `mem` Nanjing Massacre Memorial Hall, `wallm` City Wall Museum, `lmd` Laomendong, `zhm` Zhonghua Gate, `njmu` Nanjing Medical University, `jl` Jinling High School, `njs` Nanjing South Station, `aqs` Anqing Station, `aqh` Anqing hotel, `gym` Jiumu Gymnasium, `zhg` Zhanghu Flying Tigers Memorial Hall (Wangjiang), `hq` Hongqiao Station, `pd` Pudong, `sfls` Shanghai Foreign Language School, `dis` Shanghai Disneyland.
 
 ## Group photos in the strip
 `SETTINGS` at the top of `web/app.js` has two values:

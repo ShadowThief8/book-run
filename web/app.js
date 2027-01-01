@@ -162,7 +162,7 @@ const home = () => W < 760 ? { center: [113.2, 30.6], zoom: 3.52, pitch: 0, bear
 function overview(end) {
   setPlay(false); mode = 'roam'; scrub = null; body.classList.remove('intro'); body.classList.add('roam', 'whole'); closeCard();
   const cities = new Set(T.stops.map(s => s.place.city)).size - 1;
-  say(end ? { k: 'Trip so far', h: `${miles(T.km).replace(' mi', ' miles')}, ${cities} cities`, p: `${trip.next.map(n => n.label).join(' and ')} join the map once they happen. Tap any city to look around.`, c: '#f6f1e4' } : { k: 'Whole trip', h: 'Every stop, every day', p: 'Tap a city to fly in. Each day has its own color.', c: '#f6f1e4' });
+  say(end ? { k: 'Trip so far', h: `${miles(T.km).replace(' mi', ' miles')}, ${cities} cities`, p: `${trip.next.length ? trip.next.map(n => n.label).join(' and ') + (trip.next.length > 1 ? ' join the map once they happen. ' : ' joins the map once it happens. ') : ''}Tap any city to look around.`, c: '#f6f1e4' } : { k: 'Whole trip', h: 'Every stop, every day', p: 'Tap a city to fly in. Each day has its own color.', c: '#f6f1e4' });
   focusPhotos(null); fly(home()); wake();
 }
 function visitCity(id) {

@@ -8,10 +8,10 @@
   {"id":"d4","date":"2026-12-27","label":"Dec 27","long":"Sunday, December 27","city":"Nanjing","color":"#C7B3FF"},
   {"id":"d5","date":"2026-12-28","label":"Dec 28","long":"Monday, December 28","city":"Nanjing","color":"#59DE9C"},
   {"id":"d6","date":"2026-12-29","label":"Dec 29","long":"Tuesday, December 29","city":"Anqing","color":"#FF8CC6"},
-  {"id":"d7","date":"2026-12-30","label":"Dec 30","long":"Wednesday, December 30","city":"To Shanghai","color":"#FF9A3C"}
+  {"id":"d7","date":"2026-12-30","label":"Dec 30","long":"Wednesday, December 30","city":"To Shanghai","color":"#FF9A3C"},
+  {"id":"d8","date":"2026-12-31","label":"Dec 31","long":"Thursday, December 31","city":"Shanghai","color":"#7FB2FF"}
  ],
  "next": [
-  {"label":"Dec 31","city":"Shanghai"},
   {"label":"Jan 1","city":"Home"}
  ],
  "cities": {
@@ -45,6 +45,8 @@
   "gym":{"city":"aq","name":"Jiumu Gymnasium","zh":"","at":[117.0800,30.5360],"zoom":14.6,"approx":true,"q":[],"r":0},
   "zhg":{"city":"aq","name":"Zhanghu Flying Tigers Memorial Hall","zh":"望江漳湖飞虎队纪念馆","at":[116.8600,30.2400],"zoom":14.2,"approx":true,"q":["漳湖飞虎队纪念馆","漳湖镇回民村 望江县","漳湖镇 望江县"],"r":25},
   "hq":{"city":"sh","name":"Shanghai Hongqiao Station","zh":"上海虹桥站","at":[121.3168,31.1941],"zoom":14.8,"q":["上海虹桥站"],"r":2,"wiki":["en:Shanghai Hongqiao railway station", "search:Shanghai Hongqiao Railway Station|Hongqiao.*Station|虹桥站|虹桥火车站"]},
+  "sfls":{"city":"sh","name":"Shanghai Foreign Language School","zh":"上海外国语大学附属外国语学校","at":[121.4790,31.2720],"zoom":15.6,"approx":true,"q":["上海外国语大学附属外国语学校","上外附中 虹口区"],"r":3,"wiki":["search:上海外国语大学附属外国语学校|附属外国语学校|上外附中","search:Shanghai Foreign Language School|Shanghai Foreign Language School"]},
+  "dis":{"city":"sh","name":"Shanghai Disneyland","zh":"上海迪士尼乐园","at":[121.6581,31.1433],"zoom":15.2,"q":["上海迪士尼乐园","Shanghai Disneyland"],"r":2.5,"wiki":["en:Shanghai Disneyland","search:Shanghai Disneyland Enchanted Storybook Castle|Castle","search:Shanghai Disney Resort entrance|Disney.*(entrance|gate|Disneytown|lake)"]},
   "pd":{"city":"sh","name":"Pudong, Shanghai","zh":"上海浦东","at":[121.5050,31.2370],"zoom":14,"approx":true,"wiki":["en:Lujiazui", "search:Lujiazui skyline night|Lujiazui|Pudong|陆家嘴"]}
  },
  "visits": [
@@ -75,7 +77,9 @@
   {"p":"aqh","day":"d7","by":"coach","title":"One last lunch in Anqing","text":"Bags collected, then straight to the station.","dwell":0.9},
   {"p":"aqs","day":"d7","by":"coach","title":"Anqing Station","text":"The 1:57 to Shanghai.","dwell":1.0},
   {"p":"hq","day":"d7","by":"train","train":"T7146","title":"Shanghai Hongqiao","text":"Three hours and 49 minutes down the line.","dwell":1.2},
-  {"p":"pd","day":"d7","by":"coach","title":"Pudong, Shanghai","text":"Back in the city where the camp began.","dwell":2.0}
+  {"p":"pd","day":"d7","by":"coach","title":"Pudong, Shanghai","text":"Back in the city where the camp began.","dwell":1.4,"night":true},
+  {"p":"sfls","day":"d8","by":"coach","title":"Shanghai Foreign Language School","text":"Gift exchange, tie-dye, calligraphy, table tennis and tai chi with our last host school.","dwell":2.4},
+  {"p":"dis","day":"d8","by":"coach","title":"New Year's Eve at Disneyland","text":"A group photo, a free afternoon in the park and fireworks over the castle.","dwell":2.8}
  ],
  "rail": {
   "njs>aqs":[[118.7920,31.9697],[118.6400,31.7900],[118.5250,31.6800],[118.5100,31.5400],[118.3950,31.3650],[118.2000,31.1900],[117.9900,31.0300],[117.8300,30.9100],[117.6300,30.7600],[117.4800,30.6700],[117.2900,30.6050],[117.1500,30.5850],[117.0503,30.5510]],
@@ -86,6 +90,8 @@
   "zz>njhotel":[[120.62,31.18],[120.30,31.55],[119.95,31.75],[119.45,31.98],[119.05,32.05]],
   "aqh>zhg":[[117.03,30.50],[116.95,30.40]],
   "zhg>aqh":[[116.95,30.40],[117.03,30.50]],
-  "hq>pd":[[121.40,31.21],[121.46,31.225]]
+  "hq>pd":[[121.40,31.21],[121.46,31.225]],
+  "pd>sfls":[[121.495,31.255]],
+  "sfls>dis":[[121.53,31.25],[121.60,31.20]]
  }
 }
